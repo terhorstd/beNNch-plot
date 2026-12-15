@@ -1,0 +1,100 @@
+# Build the Sphinx documentation and upload the HTML as a workflow artifact.
+#
+# PlantUML diagrams are rendered on the runner with a pinned PlantUML release
+# (Java + Graphviz); no diagram source is sent to an external server.
+# Sphinx warnings are reported but do not fail the build, except PlantUML
+# warnings: a diagram that cannot be rendered fails the job.
+name: Documentation
+
+on:
+  push:
+    branches: [doc-plots]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  # Cancel superseded pull request runs; every push to the branch gets its own build.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PLANTUML_VERSION: "1.2026.10"
+  # sha256 of plantuml-<version>.jar, from the "digest" of the release asset:
+  # https://api.github.com/repos/plantuml/plantuml/releases/tags/v<version>
+  PLANTUML_SHA256: "e9bc9e6b2eb715e8c0c929f3dcb5fc1923be13f37599b09c293c66d354e88686"
+  PYTHON_VERSION: "3.14"
+  JAVA_VERSION: "21"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Install Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends graphviz
+
+      - name: Cache PlantUML ${{ env.PLANTUML_VERSION }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/plantuml
+          key: plantuml-${{ env.PLANTUML_VERSION }}-${{ env.PLANTUML_SHA256 }}
+
+      - name: Install PlantUML ${{ env.PLANTUML_VERSION }}
+        run: |
+          jar="$HOME/.cache/plantuml/plantuml-${PLANTUML_VERSION}.jar"
+          if [ ! -f "$jar" ]; then
+            mkdir -p "$(dirname "$jar")"
+            curl --fail --silent --show-error --location --output "$jar" \
+              "https://github.com/plantuml/plantuml/releases/download/v${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION}.jar"
+          fi
+          # Verify downloaded and cached jars alike; a mismatch fails the job, so it is never cached.
+          echo "${PLANTUML_SHA256}  $jar" | sha256sum --check -
+          echo "PLANTUML=java -Djava.awt.headless=true -jar $jar" >> "$GITHUB_ENV"
+
+      - name: Install package with docs extra
+        run: pip install ".[docs]"
+
+      # Logs go to $RUNNER_TEMP/sphinx-logs, outside the HTML output, and are uploaded separately.
+      - name: Build HTML
+        run: |
+          mkdir -p "$RUNNER_TEMP/sphinx-logs"
+          make -C docs html SPHINXOPTS="--warning-file $RUNNER_TEMP/sphinx-logs/warnings.log" 2>&1 \
+            | tee "$RUNNER_TEMP/sphinx-logs/build.log"
+
+      - name: Check diagram rendering
+        run: |
+          if grep --fixed-strings '[plantuml]' "$RUNNER_TEMP/sphinx-logs/warnings.log"; then
+            echo "::error::PlantUML diagrams failed to render (see warnings above)."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-html
+          path: docs/_build/html
+          retention-days: 14
+
+      - name: Upload Sphinx logs
+        if: ${{ !cancelled() }}  # also after a failed build, when the logs matter most
+        uses: actions/upload-artifact@v7
+        with:
+          name: sphinx-logs
+          path: ${{ runner.temp }}/sphinx-logs
+          retention-days: 14

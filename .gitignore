@@ -32,3 +32,6 @@ pip-delete-this-directory.txt
 
 # result plots
 *.pdf
+
+# Sphinx documentation build output
+docs/_build/

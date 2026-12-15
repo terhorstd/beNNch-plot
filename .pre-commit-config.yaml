@@ -20,16 +20,16 @@ repos:
         pass_filenames: false
         language: system
 
+  - repo: https://github.com/PyCQA/isort
+    rev: 8.0.1
+    hooks:
+      - id: isort
+
   - repo: https://github.com/psf/black
     rev: 26.1.0
     hooks:
       - id: black
         args: ['--target-version=py311']
-
-  - repo: https://github.com/PyCQA/isort
-    rev: 8.0.1
-    hooks:
-      - id: isort
 
   - repo: https://github.com/PyCQA/pydocstyle
     rev: 6.3.0

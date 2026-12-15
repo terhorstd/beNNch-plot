@@ -1,6 +1,6 @@
 source:
-  host: hambach
-  path: /projects/bennch-data/bennch-datadump/
+  host: jureca
+  path: /p/data1/djinb33/bennch-data/bennch-datadump/
 vars:
   local_spike_counter:
     path: 0*_bench/work/stdout
@@ -37,7 +37,7 @@ vars:
   model_time_sim:
     path: configuration.xml
     parser: grep '<parameter name="model_time_sim"' | sed -n
-      's/.*>\([^<]*\)<.*/\1/p'
+      's/.*>\([^<]*\)<.*/\1/p' | awk '{print $1/1000}'
     cast: float
   time_collocate_spike_data:
     path: 0*_bench/work/data/logfile_0
@@ -70,6 +70,14 @@ vars:
   local_num_threads:
     path: 0*_bench/work/data/logfile_0
     parser: grep "^local_num_threads " | cut -f2 -d" "
+    cast: int
+  num_nodes:
+    path: 0*_bench/work/metadata/env-vars.out
+    parser: grep "^SLURM_NNODES=" | head -n1 | cut -d= -f2
+    cast: int
+  tasks_per_node:
+    path: 0*_bench/work/metadata/env-vars.out
+    parser: grep "^SLURM_NTASKS_PER_NODE=" | head -n1 | cut -d= -f2
     cast: int
   node_memory:
     path: 0*_bench/work/data/logfile_0
@@ -121,4 +129,4 @@ vars:
     parser: grep "^BENCHMARK_ID=" | cut -f2 -d=
     cast: strip
 current_set:
-  setid: e74e1c1b6fb846f953ece62fa7d1af11
+  setid: 695864f7624b5c5927415bebc882e55d

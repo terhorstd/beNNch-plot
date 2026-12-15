@@ -37,6 +37,13 @@ dev = [
     "bump-my-version",
     "pre-commit",
 ]
+docs = [
+    "myst-parser",
+    "sphinx",
+    "sphinx-click",
+    "sphinx-rtd-theme",
+    "sphinxcontrib-plantuml",
+]
 
 [project.urls]
 "Homepage" = "https://github.com/INM-6/beNNch-plot"
