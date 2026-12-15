@@ -11,12 +11,6 @@ Gaps found while converting the HedgeDoc drafts into these pages. This file is e
 - The drafts name a `bennch.extractors` package with default extractors. It does not exist in `src/` yet; only the
   shell-based `parser` extractor is implemented.
 
-## Writing own plot definitions
-
-- Page: `user-guide/extending.md`, section "Writing own plot definitions".
-- The draft only says "Plots can be defined by …". To document: how to write a plot class (cf.
-  `bennch.plot.view.plot_classes.ThreadScalingPlot`: `required_variables`, `plot()`), and how to call it from the CLI.
-
 ## Set files for publications
 
 - Page: `user-guide/sets.md`, note at the end of "Group internal communication".

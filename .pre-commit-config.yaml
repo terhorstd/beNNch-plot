@@ -52,6 +52,7 @@ repos:
           - "pandas"
           - "pandas-stubs"
           - "pydantic"
+          - "pydantic-settings"
           - "pylint-pydantic"
           - "pytest"
           - "python-dateutil"

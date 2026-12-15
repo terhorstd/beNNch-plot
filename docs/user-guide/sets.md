@@ -3,8 +3,8 @@
 beNNch-plot uses the concept of the *current set* to collect multiple runs of interest into a common context,
 so that the same selection can be reused for different plots.
 Sets are always referenced by their 32-character hexadecimal set ID (`setid`).
-The current set is recorded in `config.yaml`; see {doc}`/concepts` for the definitions of run UUID, set and set ID
-and for how the configuration file is read and written.
+The current set is recorded in `state.yaml` in the current working directory; see {doc}`/concepts` for the
+definitions of run UUID, set and set ID and for how `config.yaml` and `state.yaml` are read and written.
 
 Requirements:
 
@@ -26,10 +26,10 @@ A new empty set is created with
 bennch-plot set new
 ```
 
-It returns the set ID of the new set and selects it as the *current set* in your configuration:
+It returns the set ID of the new set and selects it as the *current set* in `state.yaml`:
 
 ```shell
-grep set config.yaml
+cat state.yaml
 ```
 
 ```text

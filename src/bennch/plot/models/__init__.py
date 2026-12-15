@@ -157,9 +157,9 @@ class UuidSet(RootModel[frozenset[UUID]]):
         Return a unique identifier for this set.
 
         Currently this is the MD5 sum of the string of the JSON encoded
-        serialization of this object.
+        serialization of this object. Re-adding a UUID does not change the
+        key:
 
-            re-adding a uuid does not change key
         >>> ids = UuidSet([
         ...         "c9d6a911-e27f-49b0-bdbf-68af3ede69be",
         ...         "03413c4d-a67d-4794-adad-41683bae1fe6"

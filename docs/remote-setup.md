@@ -5,7 +5,7 @@ This page describes how to configure the SSH access to that system and how to te
 
 See {doc}`/concepts` for the meaning of the terms used here.
 
-### Configuring remote sources
+## Configuring remote sources
 
 Ask your group for the agreed-upon central data storage and configure `host` and `path` in your `config.yaml` accordingly.
 
@@ -32,7 +32,7 @@ Replace the value of `Hostname` and `User` with values from your setup. The othe
 ## Test your SSH setup
 
 Test your setup by manually establishing a connection:
-1. ```shell=
+1. ```bash
    ssh mycluster
    ```
    SSH will ask for your credentials, you may need other authentication factors, but no extra command-line options must be necessary.

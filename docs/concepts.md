@@ -131,8 +131,27 @@ package defaults and `$XDG_CONFIG_HOME` are not loaded.
 
 `bennch-plot` reads `config.yaml` from the **current working directory**.
 All commands should therefore be executed from the directory containing this file.
-When a command finishes successfully, `bennch-plot` writes `config.yaml` back, for example to persist the
-current set ID.
-(If a command fails with an exception, the file is not written.)
+`bennch-plot` never writes `config.yaml`.
+
+### The `state.yaml` file
+
+The working state of a study directory, currently the *current set* (`current_set`), is kept in `state.yaml` next
+to `config.yaml`.
+Commands that change the current set (for example `bennch-plot set add`) write `state.yaml` when they finish
+successfully; if a command fails with an exception, the file is not written.
+
+```yaml
+current_set:
+  setid: 4e15640486d17fd2b67966b97117b9dd
+```
+
+Without `state.yaml` (or without a `setid` in it) the current set is the empty set
+`d751713988987e9331980363e24189ce`.
+
+:::{note}
+Older versions stored `current_set` in `config.yaml`.
+That entry is ignored now; select the set again with `bennch-plot set select <setid>` and remove the entry from
+`config.yaml`.
+:::
 
 See {doc}`/remote-setup` for the `source` section and {doc}`/user-guide/creating-a-plot` for the `vars` section.

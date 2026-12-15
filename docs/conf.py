@@ -18,7 +18,14 @@ import os
 import sys
 from pathlib import Path
 
+import bennch.plot.cli  # noqa: F401  # pylint: disable=unused-import
 from bennch.plot import __version__
+
+# Import all modules (bennch.plot.cli imports nearly all of them) before
+# autodoc runs: Sphinx 9 writes source-text annotations back into
+# ``pydantic.BaseModel.__annotations__`` while documenting pydantic models, so
+# pydantic model classes created after that point fail with
+# "The type annotation for `__pydantic_extra__` must be `dict[str, ...]`".
 
 # -- Project information -----------------------------------------------------
 
@@ -56,6 +63,7 @@ myst_heading_anchors = 3  # allow [text](#section-title) links within and across
 
 napoleon_google_docstring = False
 napoleon_numpy_docstring = True  # pydocstyle enforces the numpy convention
+napoleon_use_ivar = True  # avoid duplicate entries for documented dataclass attributes
 autodoc_member_order = "bysource"
 autodoc_default_options = {
     "members": True,

@@ -1,8 +1,10 @@
 "Data models for configuration files."
 
+import os
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 
 class SourceConfig(BaseModel):
@@ -25,18 +27,55 @@ class VarConfig(BaseModel):
     cast: str = Field(default="str", description="call a transfrom function after loading the value")
 
 
-class CurrentSet(BaseModel):
-    "Currently active set of UUIDs."
-
-    setid: str = Field(
-        default="d751713988987e9331980363e24189ce",
-        description="key of current UUIDset. Default is the hash of an empty set.",
-    )
-
-
 class Config(BaseModel):
-    "Top-level configuration file format."
+    """
+    Top-level configuration file format (``config.yaml``, read-only).
+
+    The current set is kept separately in ``state.yaml``, see
+    :mod:`bennch.plot.io.state`.
+    """
 
     source: SourceConfig = Field(default_factory=SourceConfig.model_validate)
     vars: dict[str, VarConfig] = Field(default_factory=dict)
-    current_set: CurrentSet = Field(default_factory=CurrentSet)
+
+
+class ViewsConfig(BaseSettings):
+    """
+    User settings for ``bennch-plot view``.
+
+    Each field can be overridden by an environment variable with prefix
+    ``BENNCH_PLOT_VIEWS_``, e.g. ``BENNCH_PLOT_VIEWS_REPOSITORY``. The
+    environment takes precedence over values from the user config file.
+    """
+
+    model_config = SettingsConfigDict(env_prefix="BENNCH_PLOT_VIEWS_")
+
+    repository: Path | None = Field(
+        default=None, description="directory of plot definition files shared across projects"
+    )
+
+    @field_validator("repository", mode="before")
+    @classmethod
+    def _expand_path(cls, value):
+        "Expand ``~`` and environment variables; treat empty strings as unset."
+        if value is None or str(value) == "":
+            return None
+        return Path(os.path.expandvars(os.path.expanduser(str(value))))
+
+    @classmethod
+    def settings_customise_sources(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        "Let the environment override values passed in from the config file."
+        return env_settings, init_settings
+
+
+class UserConfig(BaseModel):
+    "Per-user configuration file format, see ``load_user_config``."
+
+    views: ViewsConfig = Field(default_factory=ViewsConfig)

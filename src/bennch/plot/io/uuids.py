@@ -11,6 +11,8 @@ from bennch.plot.models import UuidSet
 
 log = logging.getLogger(__name__)
 
+EMPTY_SET_ID = "d751713988987e9331980363e24189ce"  # key (md5) of the empty UuidSet
+
 uuid_re = re.compile(r"[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}")
 
 

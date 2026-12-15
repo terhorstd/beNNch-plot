@@ -18,6 +18,7 @@ dependencies = [
     "matplotlib",
     "pandas",
     "pydantic",
+    "pydantic-settings",
     "rich_click",
     "ruamel.yaml",
     "tol_colors",

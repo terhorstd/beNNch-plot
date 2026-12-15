@@ -7,6 +7,7 @@ functionality.
 """
 
 import logging
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 from uuid import UUID
@@ -122,3 +123,27 @@ def model2dict(obj, id_map=None) -> dict[str, Any]:  # noqa: C901
         return obj
     id_map[obj_id] = ret_val
     return ret_val
+
+
+def read_yaml(path: str | Path) -> Any:
+    "Return the parsed content of the YAML file ``path``, None if empty."
+    with Path(path).open(encoding="utf8") as infile:
+        return yaml.load(infile)
+
+
+def save_model(model: BaseModel, filename: str | Path) -> None:
+    """
+    Write ``model`` as YAML to ``filename`` atomically.
+
+    The data is written to ``<filename>.draft`` first and then renamed, so
+    that an interrupted write never leaves a truncated file.
+    """
+    log.debug("saving %s to %s", type(model).__name__, filename)
+    draft = Path(str(filename) + ".draft")
+    try:
+        with draft.open("w", encoding="utf8") as outfile:
+            yaml.dump(model2dict(model), outfile)
+        draft.rename(filename)  # atomic move to the right file
+    finally:
+        if draft.exists():
+            draft.unlink()  # remove remnants after failure

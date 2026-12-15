@@ -3,12 +3,21 @@
 import logging
 from pathlib import Path
 
-from bennch.plot.io import model2dict, yaml
-from bennch.plot.io.config.models import Config
+from pydantic import ValidationError
+
+from bennch.plot.config import XDG
+from bennch.plot.io import yaml
+from bennch.plot.io.config.models import Config, UserConfig, ViewsConfig
 
 log = logging.getLogger(__name__)
 
 DEFAULT_CONFIG_FILENAME = "config.yaml"
+APP_NAME = "bennch-plot"
+
+
+def user_config_path() -> Path:
+    "Return the path of the per-user configuration file."
+    return XDG(APP_NAME).config_home / DEFAULT_CONFIG_FILENAME
 
 
 def load_config(filename=DEFAULT_CONFIG_FILENAME) -> Config:
@@ -18,44 +27,28 @@ def load_config(filename=DEFAULT_CONFIG_FILENAME) -> Config:
         return Config.model_validate(yaml.load(infile))
 
 
-def save_config(config: Config, filename: str | Path = DEFAULT_CONFIG_FILENAME) -> None:
-    "Load and parse config from given filename."
-    log.debug("saving config to %s", filename)
-    draft = Path(str(filename) + ".draft")
-    log.debug("intermediate file %s", draft)
-    with draft.open("w", encoding="utf8") as outfile:
-        log.debug("writing...")
-        yaml.dump(model2dict(config), outfile)
-        log.debug("written.")
-    # if above didn't raise anything
+def load_user_config(filename: Path | None = None) -> UserConfig:
+    """
+    Load the per-user configuration (read-only).
+
+    Defaults to ``$XDG_CONFIG_HOME/bennch-plot/config.yaml``. A missing or
+    empty file yields the defaults. Environment variables (e.g.
+    ``BENNCH_PLOT_VIEWS_REPOSITORY``) override values from the file.
+    """
+    path = user_config_path() if filename is None else Path(filename)
+    data: dict = {}
+    if path.is_file():
+        log.debug("loading user config from %s", path)
+        with path.open(encoding="utf8") as infile:
+            data = yaml.load(infile) or {}
+    else:
+        log.debug("no user config at %s, using defaults", path)
+    views = (data.get("views") or {}) if isinstance(data, dict) else None
+    if not isinstance(views, dict):
+        raise ValueError(f"invalid user config {path}: expected a mapping with a 'views' mapping")
     try:
-        log.debug("renaming %s to %s", draft, filename)
-        draft.rename(filename)  # atomic move to the right file
-    finally:
-        if draft.exists():
-            draft.unlink()  # remove remnants after failue.
-
-
-class ConfigContext:
-    "Handle read and write of config object as context-manager."
-
-    def __init__(self, filename: str | Path = DEFAULT_CONFIG_FILENAME):
-        self._filename = Path(filename)
-        self._config: Config | None = None
-        if not self._filename.exists() and self._filename.is_file():
-            log.warning("configuration file does not exist, or is not a file: %s", self._filename)
-
-    def __enter__(self) -> Config:
-        "Load config on entering the context."
-        self._config = load_config(self._filename)
-        return self._config
-
-    def __exit__(self, exc, tb, stack):
-        "Save config when exiting the context in non-exception case."
-        if exc is not None:
-            log.error("not saving config due to exception: %s", exc)
-            return
-        if not isinstance(self._config, Config):
-            log.error("not saving config, as config object seems broken: %s", type(self._config))
-            return
-        save_config(self._config, self._filename)
+        # Construct ViewsConfig explicitly so that its environment source
+        # applies.
+        return UserConfig(views=ViewsConfig(**views))
+    except ValidationError as exc:
+        raise ValueError(f"invalid user config {path}:\n{exc}") from exc

@@ -18,6 +18,10 @@ The command line interface in `bennch.plot.cli` is documented in the {doc}`cli`.
 .. automodule:: bennch.plot.io.config
 
 .. automodule:: bennch.plot.io.config.models
+
+.. automodule:: bennch.plot.io.state
+
+.. automodule:: bennch.plot.io.state.models
 ```
 
 ## Sets and data models
@@ -35,8 +39,6 @@ The command line interface in `bennch.plot.cli` is documented in the {doc}`cli`.
 
 .. automodule:: bennch.plot.io.uuids
 
-.. automodule:: bennch.plot.io.uuidmap
-
 .. automodule:: bennch.plot.io.csv
 ```
 
@@ -45,7 +47,18 @@ The command line interface in `bennch.plot.cli` is documented in the {doc}`cli`.
 ```{eval-rst}
 .. automodule:: bennch.plot.view
 
-.. automodule:: bennch.plot.view.plot_classes
+.. automodule:: bennch.plot.view.definition
+
+.. automodule:: bennch.plot.plotter
+
+
+.. automodule:: bennch.plot.builtins.scaling
+
+.. automodule:: bennch.plot.builtins.simple
+
+.. automodule:: bennch.plot.io.classes
+
+.. automodule:: bennch.plot.io.classes.files
 
 .. automodule:: bennch.plot.view.doc_plot
 

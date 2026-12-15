@@ -1,0 +1,61 @@
+{
+ "data": {
+  "1": {
+   "construction_time": 3.5,
+   "local_num_threads": 1.0,
+   "model_time_sim": 1.0,
+   "py_time_connect": 2.0,
+   "py_time_create": 1.5,
+   "threads_per_task": 1.0,
+   "time_collocate_spike_data": null,
+   "time_communicate_spike_data": null,
+   "time_deliver_spike_data": null,
+   "time_mpi_synchronization": null,
+   "time_omp_synchronization_simulation": null,
+   "time_simulate": 10.05,
+   "time_update": null
+  },
+  "2": {
+   "construction_time": 5.5,
+   "local_num_threads": 2.0,
+   "model_time_sim": 1.0,
+   "py_time_connect": 2.0,
+   "py_time_create": 3.5,
+   "threads_per_task": 2.0,
+   "time_collocate_spike_data": null,
+   "time_communicate_spike_data": null,
+   "time_deliver_spike_data": null,
+   "time_mpi_synchronization": null,
+   "time_omp_synchronization_simulation": null,
+   "time_simulate": 5.25,
+   "time_update": null
+  },
+  "4": {
+   "construction_time": 7.5,
+   "local_num_threads": 4.0,
+   "model_time_sim": 1.0,
+   "py_time_connect": 2.0,
+   "py_time_create": 5.5,
+   "threads_per_task": 4.0,
+   "time_collocate_spike_data": null,
+   "time_communicate_spike_data": null,
+   "time_deliver_spike_data": null,
+   "time_mpi_synchronization": null,
+   "time_omp_synchronization_simulation": null,
+   "time_simulate": 2.95,
+   "time_update": null
+  }
+ },
+ "plot": "thread_scaling_plot",
+ "setid": "eaff7ce12c18410495edb94131adec85",
+ "uuids": [
+  "00000000-0000-0000-0000-000000000001",
+  "00000000-0000-0000-0000-000000000002",
+  "00000000-0000-0000-0000-000000000003",
+  "00000000-0000-0000-0000-000000000004",
+  "00000000-0000-0000-0000-000000000005",
+  "00000000-0000-0000-0000-000000000006"
+ ],
+ "version": "1.0",
+ "xlabel": "Number of Threads"
+}
