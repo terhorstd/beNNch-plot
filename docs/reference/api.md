@@ -49,6 +49,8 @@ The command line interface in `bennch.plot.cli` is documented in the {doc}`cli`.
 
 .. automodule:: bennch.plot.view.definition
 
+.. automodule:: bennch.plot.view.options
+
 .. automodule:: bennch.plot.plotter
 
 

@@ -384,7 +384,7 @@ def cli_auto_scaling_plot(xscale: str, yscale: str):
     probe = get_variables(uset, probe_vars, config, optional=probe_vars)
 
     # 2. Decide which plot fits the data.
-    plot = detect_scaling_plot(probe)(x_scale=xscale, y_scale=yscale)
+    plot = detect_scaling_plot(probe)(xscale=xscale, yscale=yscale)
 
     # 3. Fetch the remaining variables and merge.
     remaining = [v for v in plot.required_variables if v not in probe_vars]

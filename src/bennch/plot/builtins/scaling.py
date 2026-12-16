@@ -4,14 +4,13 @@ import logging
 import warnings
 from typing import Any, ClassVar
 
-import click
 from matplotlib.axes import Axes
 
 from bennch.plot.view.definition import PlotDefinition, Values
+from bennch.plot.view.options import SCALES, XSCALE, YSCALE, PlotOption
 
 log = logging.getLogger(__name__)
 
-SCALE_CHOICE = click.Choice(["log", "linear"])
 
 COLORS = {
     "network_construction": "#99DDFF",
@@ -214,23 +213,19 @@ class ScalingPlot(PlotDefinition):
 
     detailed_timer_variables = PhaseFractionsPanel.required_variables
 
-    def __init__(self, x_scale: str = "log", y_scale: str = "log"):
-        for name, value in (("x_scale", x_scale), ("y_scale", y_scale)):
-            if value not in ("log", "linear"):
+    def __init__(self, xscale: str = "log", yscale: str = "log"):
+        for name, value in (("xscale", xscale), ("yscale", yscale)):
+            if value not in SCALES:
                 raise ValueError(f"{name} must be 'log' or 'linear', got {value!r}")
-        self.x_scale = x_scale
-        self.y_scale = y_scale
+        self.x_scale = xscale
+        self.y_scale = yscale
 
     @classmethod
-    def options(cls) -> list[click.Parameter]:
+    def options(cls) -> list[PlotOption]:
         """Return the axis scale options."""
         return [
-            click.Option(
-                ["--xscale", "x_scale"], type=SCALE_CHOICE, default="log", show_default=True, help="x-axis scale."
-            ),
-            click.Option(
-                ["--yscale", "y_scale"], type=SCALE_CHOICE, default="log", show_default=True, help="y-axis scale."
-            ),
+            XSCALE.with_default("log"),
+            YSCALE.with_default("log"),
         ]
 
     @property

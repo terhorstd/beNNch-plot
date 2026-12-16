@@ -60,9 +60,8 @@ Loading a plot definition executes its Python code. Only configure repositories 
 
 ```python
 # plots/sim_time.py
-import click
-
 from bennch.plot.view.definition import PlotDefinition
+from bennch.plot.view.options import PlotOption
 
 
 class SimulationTime(PlotDefinition):
@@ -76,7 +75,7 @@ class SimulationTime(PlotDefinition):
 
     @classmethod
     def options(cls):
-        return [click.Option(["--marker"], default="o", show_default=True, help="Matplotlib marker.")]
+        return [PlotOption(name="marker", default="o", help="Matplotlib marker.")]
 
     def render(self, ax, values):
         runs = sorted(values.values(), key=lambda run: run["num_nodes"])
@@ -97,11 +96,27 @@ The parts of a definition:
 | --- | --- |
 | `name` | Name used on the command line. Must be a string literal, so it can be found without importing every file. |
 | `summary` or docstring | One-line description shown by `view list`. |
-| `options()` | Plot-specific `click` options; their values are passed to `__init__` as keyword arguments. |
+| `options()` | Plot-specific options as a list of `PlotOption`, see below. Their values are passed to `__init__` as keyword arguments. |
 | `required_variables` | Variables (keys of `vars` in `config.yaml`) fetched for every run. |
 | `optional_variables` | Subset of the required variables that may be missing (value `None`). |
 | `render(ax, values)` | Draws into the given matplotlib axes. Plots with several panels may split them, e.g. with `ax.get_subplotspec().subgridspec(...)`. Returns a dict of additional metadata fields (may be empty). It must not create or save a figure itself. |
 | `figsize` | Figure size in inches, default `(6.4, 4.8)`. |
 | `stem` | Default output file name without extension; empty means `name` with `_` instead of `-` (`sim_time` above). |
+
+`PlotOption` describes an option independently of the command line library:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Keyword argument of `__init__` (not a Python keyword, not `help`). On the command line it is `--name` with `_` replaced by `-` (`x_label` → `--x-label`). |
+| `help` | One-line description shown by `--help`. |
+| `type` | `str` (default), `int`, `float` or `bool`. A `bool` option is a flag pair `--name/--no-name`. |
+| `choices` | Tuple of allowed values of a `str` option. |
+| `default` | Value of type `type` if the option is not given (default `None`; `False` for `bool`). |
+| `required` | The option must be given; cannot be combined with `default` or `type=bool`. |
+
+Inconsistent declarations, e.g. a default that is not one of the choices, fail when the plot is loaded.
+
+The axis scale options are ready-made: `XSCALE` and `YSCALE` (`--xscale`/`--yscale`, `linear` or `log`, default
+`linear`) from `bennch.plot.view.options`. Use `XSCALE.with_default("log")` for another default.
 
 A definition can also extend a built-in one, e.g. `class Mine(ThreadScalingPlot)` with its own `name`.

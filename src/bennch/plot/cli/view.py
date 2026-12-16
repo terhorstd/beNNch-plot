@@ -9,6 +9,7 @@ from rich.table import Table
 from bennch.plot.io.classes import LAYERS, PlotEntry, PlotLoadError, PlotNotFoundError, PlotResolver, default_resolver
 from bennch.plot.io.config import load_user_config, user_config_path
 from bennch.plot.plotter import SUPPORTED_TYPES, OutputTypeError, Plotter
+from bennch.plot.view.options import PlotOption
 
 PLOTS_DIRS_KEY = "bennch.plot.view.plots_dirs"
 RESOLVER_KEY = "bennch.plot.view.resolver"
@@ -78,6 +79,27 @@ def cli_view_list(ctx: click.Context, layer: str | None, show_all: bool, flat: b
     return table
 
 
+def click_option(option: PlotOption) -> click.Option:
+    "Return the command line option for a plot option."
+    if option.type is bool:
+        negated = "--no-" + option.flag.removeprefix("--")
+        return click.Option(
+            [f"{option.flag}/{negated}", option.name],
+            default=bool(option.default),
+            show_default=True,
+            help=option.help,
+        )
+    # click treats an explicit default=None as a value: pass only if set
+    default = {} if option.default is None else {"default": option.default, "show_default": True}
+    return click.Option(
+        [option.flag, option.name],
+        type=click.Choice(option.choices) if option.choices else option.type,
+        required=option.required,
+        help=option.help,
+        **default,
+    )
+
+
 class PlotSaveGroup(click.RichGroup):
     """Group whose subcommands are the plot definitions found by name."""
 
@@ -114,7 +136,7 @@ class PlotSaveGroup(click.RichGroup):
 
         return click.RichCommand(
             name=cmd_name,
-            params=definition_cls.options(),
+            params=[click_option(option) for option in definition_cls.options()],
             callback=click.pass_context(save_plot),
             help=f"{definition_cls.__doc__ or ''}\n\nLoaded from {entry.layer}: {entry.origin}",
         )

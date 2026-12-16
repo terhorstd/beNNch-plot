@@ -48,8 +48,11 @@ Positive:
   guarantees, and `view list` creates one entry per definition per layer.
 - Fields can hold arbitrary objects. pydantic can validate `type[PlotDefinition]`, but a matplotlib `Figure`
   requires `arbitrary_types_allowed`, which disables checking for that field anyway.
-- `bennch.plot.view.definition` is imported by every user plot file. Keeping it to plain dataclasses keeps the
-  plot contract small and does not expose further pydantic concepts to plot authors.
+- `bennch.plot.view.definition` is imported by every user plot file. Keeping its records to plain dataclasses keeps
+  the plot contract small and does not expose further pydantic concepts to plot authors.
+  `PlotOption` (`bennch.plot.view.options`), also used by plot files, is a pydantic model and follows the rule:
+  plot authors declare options in their own files, so they are validated input; authors only call its
+  constructor with keyword arguments.
 
 Negative:
 

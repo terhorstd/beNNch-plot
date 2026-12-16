@@ -15,11 +15,11 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 from uuid import UUID
 
-import click
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from bennch.plot.models import PlotMetadata
+from bennch.plot.view.options import PlotOption
 
 Values = dict[UUID, dict[str, Any]]
 
@@ -74,8 +74,8 @@ class PlotDefinition:
     optional_variables: list[str] = []
 
     @classmethod
-    def options(cls) -> list[click.Parameter]:
-        """Return the plot-specific command line options."""
+    def options(cls) -> list[PlotOption]:
+        """Return the plot-specific options, passed to ``__init__`` by name."""
         return []
 
     @classmethod

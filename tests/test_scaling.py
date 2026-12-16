@@ -56,7 +56,7 @@ def test_scaling_plots_are_named_with_log_defaults(cls):
     assert cls.name == cls.stem.replace("_plot", "").replace("_", "-")
     plot = cls()
     assert (plot.x_scale, plot.y_scale) == ("log", "log")
-    assert {opt.name: opt.default for opt in cls.options()} == {"x_scale": "log", "y_scale": "log"}
+    assert {opt.name: opt.default for opt in cls.options()} == {"xscale": "log", "yscale": "log"}
     assert cls.optional_variables  # detailed timers may be missing
 
 
