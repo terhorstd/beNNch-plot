@@ -1,6 +1,7 @@
 # ADR 0002: Plots are identified by their class and a change-sensitive key
 
-- **Status:** Accepted
+- **Status:** Accepted; the fixed layers (decision 4) and the `<layer>:` prefix of `definition` are amended by
+  {doc}`0003-explicit-plot-sources`
 - **Date:** 2026-12-16
 - **Scope:** `bennch.plot.view.definition`, `bennch.plot.io.classes`, `bennch.plot.plotter`, `PlotMetadata`
 
