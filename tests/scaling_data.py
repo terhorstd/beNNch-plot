@@ -16,7 +16,7 @@ def thread_scaling_values(detailed_timers: bool = True) -> dict[UUID, dict]:
     """Return values of 6 runs: 3 thread counts with 2 repetitions each."""
     values = {}
     for index, threads in enumerate([1, 1, 2, 2, 4, 4]):
-        run = {
+        run: dict[str, float | None] = {
             "local_num_threads": threads,
             "threads_per_task": threads,
             "tasks_per_node": 1,

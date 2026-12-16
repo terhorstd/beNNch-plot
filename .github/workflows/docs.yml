@@ -2,8 +2,8 @@
 #
 # PlantUML diagrams are rendered on the runner with a pinned PlantUML release
 # (Java + Graphviz); no diagram source is sent to an external server.
-# Sphinx warnings are reported but do not fail the build, except PlantUML
-# warnings: a diagram that cannot be rendered fails the job.
+# Any Sphinx warning fails the build (--fail-on-warning); --keep-going reports
+# all warnings first. This includes diagrams that cannot be rendered.
 name: Documentation
 
 on:
@@ -74,16 +74,11 @@ jobs:
       # Logs go to $RUNNER_TEMP/sphinx-logs, outside the HTML output, and are uploaded separately.
       - name: Build HTML
         run: |
+          set -o pipefail  # fail with make, not with tee
           mkdir -p "$RUNNER_TEMP/sphinx-logs"
-          make -C docs html SPHINXOPTS="--warning-file $RUNNER_TEMP/sphinx-logs/warnings.log" 2>&1 \
+          make -C docs html \
+            SPHINXOPTS="--fail-on-warning --keep-going --warning-file $RUNNER_TEMP/sphinx-logs/warnings.log" 2>&1 \
             | tee "$RUNNER_TEMP/sphinx-logs/build.log"
-
-      - name: Check diagram rendering
-        run: |
-          if grep --fixed-strings '[plantuml]' "$RUNNER_TEMP/sphinx-logs/warnings.log"; then
-            echo "::error::PlantUML diagrams failed to render (see warnings above)."
-            exit 1
-          fi
 
       - uses: actions/upload-artifact@v7
         with:

@@ -5,5 +5,6 @@
 
 architecture
 decisions/index
+maintenance
 building-docs
 ```

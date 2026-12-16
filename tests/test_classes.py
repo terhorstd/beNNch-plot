@@ -103,7 +103,7 @@ def test_broken_files_are_reported(write_plot):
     assert res.find("good").cls is not None
 
 
-def test_imported_definitions_are_not_registered_twice(write_plot):
+def test_imported_definitions_are_not_registered_twice():
     """A user file importing a builtin plot does not re-register it."""
     Path("sub.py").write_text(
         "from bennch.plot.builtins.scaling import ThreadScalingPlot\n\n"
@@ -157,7 +157,7 @@ def test_file_source_loads_each_file_once(write_plot):
     assert first is not None and source.entries()[0].cls is first.cls
 
 
-def test_broken_file_does_not_fall_through(write_plot):
+def test_broken_file_does_not_fall_through():
     """A broken local file naming a builtin plot is an error, no fallback."""
     Path("broken.py").write_text(
         "from bennch.plot.view.definition import PlotDefinition\n"

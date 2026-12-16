@@ -14,9 +14,9 @@ def test_simple_plot():
     assert plot.required_variables == ["local_num_threads", "time_simulate"]
     values = thread_scaling_values()
     rendered = Plotter().render(plot, values, UuidSet(frozenset(values)).key)
-    ax = rendered.figure.axes[0]
-    assert (ax.get_xscale(), ax.get_yscale()) == ("linear", "log")
-    assert len(ax.lines[0].get_xdata()) == len(values)
+    ax = rendered.figure.axes[0]  # pylint: disable=unsubscriptable-object
+    assert (ax.xaxis.get_scale(), ax.yaxis.get_scale()) == ("linear", "log")
+    assert len(ax.get_lines()[0].get_xdata()) == len(values)
     plt.close(rendered.figure)
     assert rendered.default_stem == "simple_local_num_threads_time_simulate"
 

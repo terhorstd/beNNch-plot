@@ -8,7 +8,7 @@ import rich_click as click
 
 from bennch.plot.config import XDG
 from bennch.plot.io import yaml
-from bennch.plot.models import SetCache
+from bennch.plot.io.cache import SetCache
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)

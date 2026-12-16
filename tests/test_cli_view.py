@@ -36,9 +36,10 @@ def fake_data(monkeypatch):
         """SetCache returning the synthetic set."""
 
         def load(self, _setid):
+            """Return the synthetic set for any set ID."""
             return UUIDS
 
-    def fake_get_variables(uuids, names, _config, optional=()):
+    def fake_get_variables(uuids, names, _config, **_options):
         return {u: {n: VALUES[u][n] for n in names} for u in uuids}
 
     for module in (plotter, cli_module):
@@ -96,7 +97,7 @@ def test_save_png_with_defaults():
     """`view save --type png thread-scaling` writes a PNG with metadata."""
     result = invoke("view", "save", "--type", "png", "thread-scaling")
     assert result.exit_code == 0, result.output
-    assert "bennch-meta" in Image.open("thread_scaling_plot.png").text
+    assert "bennch-meta" in Image.open("thread_scaling_plot.png").info
 
 
 @pytest.mark.usefixtures("fake_data")
@@ -108,7 +109,7 @@ def test_save_type_from_output_suffix():
 
 
 @pytest.mark.usefixtures("fake_data")
-def test_save_local_definition(write_plot):
+def test_save_local_definition():
     """A user file in ./plots is usable by name."""
     Path("plots").mkdir()
     Path("plots/custom.py").write_text(
@@ -163,7 +164,7 @@ def test_save_simple():
         "view", "save", "simple", "--xvar", "local_num_threads", "--yvar", "time_simulate", "--yscale", "log"
     )
     assert result.exit_code == 0, result.output
-    meta = Image.open("simple_local_num_threads_time_simulate.png").text["bennch-meta"]
+    meta = Image.open("simple_local_num_threads_time_simulate.png").info["bennch-meta"]
     assert '"ylabel":"time_simulate"' in meta
 
 

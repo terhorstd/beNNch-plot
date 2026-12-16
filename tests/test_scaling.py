@@ -5,6 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pytest
+from matplotlib.text import Text
 from PIL import Image
 from scaling_data import thread_scaling_values
 
@@ -65,7 +66,7 @@ def test_deprecated_plot_writes_png():
     with pytest.warns(FutureWarning):
         fig = ThreadScalingPlot("log", "log").plot(values, UuidSet(frozenset(values)).key)
     plt.close(fig)
-    assert "bennch-meta" in Image.open("thread_scaling_plot.png").text
+    assert "bennch-meta" in Image.open("thread_scaling_plot.png").info
 
 
 def test_set_id_text_without_prefix():
@@ -73,7 +74,7 @@ def test_set_id_text_without_prefix():
     values = thread_scaling_values()
     set_id = UuidSet(frozenset(values)).key
     rendered = Plotter().render(ThreadScalingPlot(), values, set_id)
-    texts = [t.get_text() for t in rendered.figure.texts]
+    texts = [t.get_text() for t in rendered.figure.findobj(Text)]
     plt.close(rendered.figure)
     assert set_id in texts
     assert not any("SetID" in t for t in texts)
@@ -101,6 +102,6 @@ def test_panels_draw_into_given_axes():
     """ScalingPlot hands one axes to each panel (3 with detailed timers)."""
     values = thread_scaling_values()
     rendered = Plotter().render(ThreadScalingPlot(), values, UuidSet(frozenset(values)).key)
-    labels = [ax.get_ylabel() for ax in rendered.figure.axes]
+    labels = [ax.get_ylabel() for ax in rendered.figure.axes]  # pylint: disable=not-an-iterable
     plt.close(rendered.figure)
     assert labels == ["Wall time [s]", "Real-time factor", "Relative wall time [%]"]

@@ -1,0 +1,60 @@
+# Lint, type-check and test the package on every push and pull request.
+#
+# The checks themselves are defined in tools/check.sh (shared with
+# .gitlab-ci.yml); their tool versions are pinned in the "check" extra of
+# pyproject.toml. The documentation is built by docs.yml.
+name: Checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  # Cancel superseded pull request runs; every push gets its own run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install package with check extra
+        run: pip install -e ".[check]"
+
+      - name: Lint and type-check
+        run: tools/check.sh lint
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install package with check extra
+        run: pip install -e ".[check]"
+
+      - name: Run tests
+        run: tools/check.sh test

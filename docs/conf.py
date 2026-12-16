@@ -14,6 +14,9 @@ command is used. Two environment variables change that:
     set, diagrams are sent to that server instead of rendered locally.
 """
 
+# Sphinx reads its settings from module variables with fixed lower-case names.
+# pylint: disable=invalid-name
+
 import os
 import sys
 from pathlib import Path
@@ -74,6 +77,7 @@ autodoc_default_options = {
 # -- PlantUML ----------------------------------------------------------------
 
 _plantuml_server = os.environ.get("PLANTUML_SERVER")
+plantuml: str | list[str]  # sphinxcontrib-plantuml accepts a command string or an argument list
 if _plantuml_server:
     plantuml = [sys.executable, str(Path(__file__).parent / "_ext" / "plantuml_server.py"), _plantuml_server]
 else:

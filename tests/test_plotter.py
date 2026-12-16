@@ -12,8 +12,8 @@ from bennch.plot.plotter import METADATA_KEY, OutputTypeError, Plotter
 from bennch.plot.view.definition import RenderedPlot
 
 
-@pytest.fixture
-def rendered():
+@pytest.fixture(name="rendered")
+def fixture_rendered():
     """Return a trivial rendered plot."""
     fig = plt.figure()
     uuids = UuidSet()
@@ -49,7 +49,7 @@ def test_png_embeds_metadata(rendered):
     """PNG files carry the plot metadata; the default stem is used."""
     path = Plotter(dpi=50).save(rendered)
     assert path == Path("test.png")
-    assert json.loads(Image.open(path).text[METADATA_KEY])["plot"] == "test"
+    assert json.loads(Image.open(path).info[METADATA_KEY])["plot"] == "test"
 
 
 @pytest.mark.parametrize("file_type", ["svg", "pdf"])
