@@ -7,7 +7,6 @@ import warnings
 from functools import update_wrapper
 from io import TextIOWrapper
 from itertools import product
-from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -28,8 +27,6 @@ from bennch.plot.io.uuids import export_uuid_set, import_uuid_set, import_uuids
 from bennch.plot.models import UuidSet
 from bennch.plot.plotter import Plotter
 from bennch.plot.view import rich_view
-from bennch.plot.view.doc_plot import ScalingPlot
-from bennch.plot.view.models import ModelType
 
 # import matplotlib.transforms as mtransforms
 
@@ -332,28 +329,6 @@ def cli_config():
 def cli_config_show() -> Config:
     "Display loaded configuration."
     return load_config()
-
-
-@cli.command(name="scaling")
-@click.argument("csvfile", type=click.Path(dir_okay=False, exists=True, path_type=Path))
-@click.option("--model", "-m", help="Style options for specific model.", type=click.Choice(ModelType), required=True)
-@click.option("--output", "-o", type=click.Path(exists=False, path_type=Path))  # examples=[ 'hpc-v3.9-rc1.png']
-def plot_docs(csvfile: Path, model: ModelType, output: Path) -> None:
-    "Create a standard benchmark plot for the documentation."
-    docplot = ScalingPlot()
-
-    plt = docplot.plot(csvfile, model)
-
-    show = False
-    if output is None:
-        log.warning("use --output to save as a file without opening a GUI.")
-        output = csvfile.with_suffix(".png")
-        show = True
-
-    plt.savefig(output, dpi=400)
-    log.info("saved as %s.", output)
-    if show:
-        plt.show()
 
 
 @cli.command("scaling-auto")

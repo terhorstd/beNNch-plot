@@ -105,8 +105,8 @@ class PlotOption(BaseModel):
 # Axis scales offered by :data:`XSCALE` and :data:`YSCALE`.
 SCALES = ("linear", "log")
 
+#: Ready-made ``--xscale`` option; see :meth:`PlotOption.with_default`.
 XSCALE = PlotOption(name="xscale", choices=SCALES, default="linear", help="x-axis scale.")
-"""Ready-made ``--xscale`` option; see :meth:`PlotOption.with_default`."""
 
+#: Ready-made ``--yscale`` option; see :meth:`PlotOption.with_default`.
 YSCALE = PlotOption(name="yscale", choices=SCALES, default="linear", help="y-axis scale.")
-"""Ready-made ``--yscale`` option; see :meth:`PlotOption.with_default`."""

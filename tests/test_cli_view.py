@@ -68,6 +68,7 @@ def test_list_flat_and_shadowing(write_plot):
     """--flat prints winners only; --all shows shadowed entries."""
     write_plot(Path("plots/mine.py"), "thread-scaling", doc="My own scaling.")
     assert sorted(invoke("view", "list", "--flat").output.split()) == [
+        "docs-scaling",
         "node-scaling",
         "simple",
         "task-scaling",
@@ -89,7 +90,7 @@ def test_save_unknown_plot():
     result = CliRunner().invoke(cli, ["view", "save", "nope"])
     assert result.exit_code != 0
     output = " ".join(result.output.replace("│", " ").split())  # undo panel wrapping
-    assert "Known plots: node-scaling, task-scaling, thread-scaling, simple" in output
+    assert "Known plots: docs-scaling, node-scaling, task-scaling, thread-scaling, simple" in output
 
 
 @pytest.mark.usefixtures("fake_data")

@@ -3,11 +3,6 @@
 `bennch.plot` is a [namespace package](https://packaging.python.org/en/latest/guides/packaging-namespace-packages/)
 in the `bennch` namespace. This page is generated from the docstrings in the source code.
 
-<!--
-bennch.plot.benchmarkplots is not listed: it is a legacy script that reads a hard-coded file at import time,
-so autodoc cannot import it.
--->
-
 The command line interface in `bennch.plot.cli` is documented in the {doc}`cli`.
 
 ## Configuration
@@ -61,16 +56,12 @@ The command line interface in `bennch.plot.cli` is documented in the {doc}`cli`.
 .. automodule:: bennch.plot.io.classes
 
 .. automodule:: bennch.plot.io.classes.files
-
-.. automodule:: bennch.plot.view.doc_plot
-
-.. automodule:: bennch.plot.view.models
 ```
 
 ## Legacy plotting API
 
 The `bennchplot` module provides the original `plot_main` and `plot_fractions` functions used by the
-scripts in the `examples` directory.
+scripts in the `examples` directory. It is outdated: the built-in plots (`bennch-plot view save`) replace it.
 
 ```{eval-rst}
 .. automodule:: bennch.plot.bennchplot

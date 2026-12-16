@@ -45,7 +45,7 @@ def test_with_default_validates():
 
 def run(option: PlotOption, *args: str):
     """Parse ``args`` for ``option``; return the result and received values."""
-    received = {}
+    received: dict[str, object] = {}
     command = click.Command("plot", params=[click_option(option)], callback=received.update)
     return CliRunner().invoke(command, list(args)), received
 

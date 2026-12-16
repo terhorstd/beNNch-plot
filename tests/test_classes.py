@@ -33,6 +33,7 @@ def test_builtin_scaling_auto():
         assert entry.origin == "bennch.plot.builtins.scaling"
         assert entry.cls is not None and entry.cls.__name__ == f"{cls}ScalingPlot"
     assert [e.name for e in res.entries() if e.layer == BUILTIN] == [
+        "docs-scaling",
         "node-scaling",
         "task-scaling",
         "thread-scaling",

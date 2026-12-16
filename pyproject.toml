@@ -207,8 +207,7 @@ init-hook='import sys; from pathlib import Path; sys.path.insert(0, str(Path().r
 # remove ignores at some point.
 ignore-paths = """
 	^examples/numbala/jemalloc_loader_example.py$,
-	^src/bennch/plot/bennchplot.py$,
-	^src/bennch/plot/benchmarkplots.py$
+	^src/bennch/plot/bennchplot.py$
 	"""
 
 # PyCodeStyle

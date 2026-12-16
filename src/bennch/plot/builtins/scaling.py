@@ -1,6 +1,8 @@
 """Built-in scaling plots over threads, MPI tasks or nodes."""
 
 import logging
+import math
+import statistics
 import warnings
 from typing import Any, ClassVar
 
@@ -10,7 +12,6 @@ from bennch.plot.view.definition import PlotDefinition, Values
 from bennch.plot.view.options import SCALES, XSCALE, YSCALE, PlotOption
 
 log = logging.getLogger(__name__)
-
 
 COLORS = {
     "network_construction": "#99DDFF",
@@ -23,6 +24,22 @@ PHASE_COLORS = {
     "phase_deliver": "#EEDD88",
     "phase_omp_sync": "#EE8866",
     "phase_mpi_sync": "#FFAABB",
+}
+PHASE_LABELS = {
+    "phase_update": "Update",
+    "phase_collocate": "Collocation",
+    "phase_communicate": "Communication",
+    "phase_deliver": "Delivery",
+    "phase_omp_sync": "OMP synchronization",
+    "phase_mpi_sync": "MPI synchronization",
+}
+ERRORBAR_STYLE: dict[str, Any] = {"fmt": "none", "capsize": 3, "capthick": 1}
+
+#: Upper y limits (runtime, real-time factor) of :class:`DocsScalingPlot`.
+MODEL_Y_LIMITS = {
+    "microcircuit": (15, 1.0),
+    "hpc_benchmark": (420, 79),
+    "multi_area": (1500, 120),
 }
 
 
@@ -64,6 +81,7 @@ class RuntimePanel(Panel):  # pylint: disable=too-few-public-methods
         x_values = sorted(data)
         construction = [data[x]["construction_time"] for x in x_values]
         simulation = [data[x]["time_simulate"] for x in x_values]
+        total = [c + s for c, s in zip(construction, simulation)]
 
         ax.fill_between(
             x_values,
@@ -75,13 +93,25 @@ class RuntimePanel(Panel):  # pylint: disable=too-few-public-methods
         ax.fill_between(
             x_values,
             construction,
-            [c + s for c, s in zip(construction, simulation)],
+            total,
             color=COLORS["state_propagation"],
             label="State propagation",
         )
+        ax.errorbar(
+            x_values,
+            construction,
+            yerr=[data[x]["construction_time_std"] for x in x_values],
+            color="k",
+            **ERRORBAR_STYLE,
+        )
+        ax.errorbar(x_values, total, yerr=[data[x]["time_simulate_std"] for x in x_values], color="k", **ERRORBAR_STYLE)
         apply_y_scale(ax, self.y_scale)
         ax.legend()
-        ax.set_ylabel("Wall time [s]")
+        model_times = {data[x]["model_time"] for x in x_values} - {None}
+        if len(model_times) == 1:
+            ax.set_ylabel(rf"$T_{{\mathrm{{wall}}}}$ [s] for $T_{{\mathrm{{model}}}} = {model_times.pop():g}$ s")
+        else:
+            ax.set_ylabel(r"$T_{\mathrm{wall}}$ [s]")
 
 
 class RealTimeFactorPanel(Panel):  # pylint: disable=too-few-public-methods
@@ -94,21 +124,7 @@ class RealTimeFactorPanel(Panel):  # pylint: disable=too-few-public-methods
         log.info("plot runtime-breakdown...")
         x_values = sorted(data)
 
-        sim_factors = []
-
-        for x_value in x_values:
-            simulation_time = data[x_value]["time_simulate"]
-            model_time = data[x_value]["model_time_sim"]
-
-            if simulation_time is not None and model_time is not None:
-                if model_time > 0:
-                    sim_factor = simulation_time / model_time
-                else:
-                    sim_factor = None
-            else:
-                sim_factor = None
-
-            sim_factors.append(sim_factor)
+        sim_factors = [data[x]["sim_factor"] for x in x_values]
 
         ax.plot(
             x_values,
@@ -134,6 +150,13 @@ class RealTimeFactorPanel(Panel):  # pylint: disable=too-few-public-methods
         valid_points = [
             (x_value, factor) for x_value, factor in zip(x_values, sim_factors) if factor is not None and factor > 0
         ]
+        ax.errorbar(
+            [x for x, _ in valid_points],
+            [factor for _, factor in valid_points],
+            yerr=[data[x]["sim_factor_std"] for x, _ in valid_points],
+            color=COLORS["state_propagation"],
+            **ERRORBAR_STYLE,
+        )
 
         if valid_points:
             x0, y0 = valid_points[0]
@@ -150,7 +173,7 @@ class RealTimeFactorPanel(Panel):  # pylint: disable=too-few-public-methods
 
         apply_y_scale(ax, self.y_scale)
         ax.legend(loc="upper right")
-        ax.set_ylabel("Real-time factor")
+        ax.set_ylabel(r"Real-time factor $T_{\mathrm{wall}}/T_{\mathrm{model}}$")
 
 
 class PhaseFractionsPanel(Panel):  # pylint: disable=too-few-public-methods
@@ -188,7 +211,7 @@ class PhaseFractionsPanel(Panel):  # pylint: disable=too-few-public-methods
                 fill_height,
                 upper_height,
                 color=PHASE_COLORS[variable],
-                label=variable,
+                label=PHASE_LABELS[variable],
             )
 
             fill_height = upper_height
@@ -203,13 +226,18 @@ class ScalingPlot(PlotDefinition):
 
     Subclasses set the x-axis variable. The required variables are the x-axis
     variable plus the variables of all panels; the detailed timers of the
-    phase panel are optional.
+    phase panel are optional. Subclasses without ``phase_panel`` show the
+    runtime and real-time factor panels side by side.
+
+    Values are averaged over the runs of each x value; error bars show the
+    standard deviation (zero for a single run).
     """
 
     figsize = (12, 9)
     x_variable = ""
     x_label = ""
     x_short = ""  # used in the reference-line legend
+    phase_panel: ClassVar[bool] = True
 
     detailed_timer_variables = PhaseFractionsPanel.required_variables
 
@@ -231,14 +259,14 @@ class ScalingPlot(PlotDefinition):
     @property
     def required_variables(self) -> list[str]:  # type: ignore[override]
         """Return the x-axis variable and the variables of all panels."""
-        panels = (RuntimePanel, RealTimeFactorPanel, PhaseFractionsPanel)
+        panels = (RuntimePanel, RealTimeFactorPanel) + ((PhaseFractionsPanel,) if self.phase_panel else ())
         variables = [self.x_variable] + [v for panel in panels for v in panel.required_variables]
         return list(dict.fromkeys(v for v in variables if v))
 
     @property
     def optional_variables(self) -> list[str]:  # type: ignore[override]
         """Detailed timers may be missing in older runs."""
-        return self.detailed_timer_variables
+        return self.detailed_timer_variables if self.phase_panel else []
 
     def has_detailed_timers(self, data):
         """Return True if every x value has all detailed timer values."""
@@ -247,7 +275,7 @@ class ScalingPlot(PlotDefinition):
         )
 
     def aggregate(self, data):
-        """Aggregate by the x-axis variable and take averages."""
+        """Aggregate by the x-axis variable: mean and ``<variable>_std``."""
         log.info("aggregate by %s...", self.x_variable)
         grouped: dict[int, list[dict[str, float | None]]] = {}
         for run in data.values():
@@ -259,11 +287,13 @@ class ScalingPlot(PlotDefinition):
         for x_value, runs in grouped.items():
             averaged[x_value] = {}
             for variable in self.required_variables:
-                values = [run[variable] for run in runs if run.get(variable) is not None]  # type: ignore[list-item]
+                values: list[float] = [value for run in runs if (value := run.get(variable)) is not None]
                 if values:
-                    averaged[x_value][variable] = sum(values) / len(values)  # type: ignore
+                    averaged[x_value][variable] = statistics.mean(values)
+                    averaged[x_value][f"{variable}_std"] = statistics.stdev(values) if len(values) > 1 else 0.0
                 else:
                     averaged[x_value][variable] = None
+                    averaged[x_value][f"{variable}_std"] = None
         return averaged
 
     def compute_derived_quantities(self, data, detailed_timers):
@@ -272,8 +302,19 @@ class ScalingPlot(PlotDefinition):
         for values in data.values():
             if values["py_time_create"] is not None and values["py_time_connect"] is not None:
                 values["construction_time"] = values["py_time_create"] + values["py_time_connect"]
+                values["construction_time_std"] = math.hypot(
+                    values["py_time_create_std"], values["py_time_connect_std"]
+                )
             else:
-                values["construction_time"] = None
+                values["construction_time"] = values["construction_time_std"] = None
+
+            model_time = values["model_time_sim"]
+            values["model_time"] = None if model_time is None else model_time / 1e3
+            if values["time_simulate"] is not None and model_time:
+                values["sim_factor"] = values["time_simulate"] / values["model_time"]
+                values["sim_factor_std"] = values["time_simulate_std"] / values["model_time"]
+            else:
+                values["sim_factor"] = values["sim_factor_std"] = None
 
             if not detailed_timers:
                 continue
@@ -325,7 +366,7 @@ class ScalingPlot(PlotDefinition):
         """Draw runtime, real-time factor and (if available) phase panels."""
         log.info("Plot %s...", type(self).__name__)
         data = self.aggregate(values)
-        detailed_timers = self.has_detailed_timers(data)
+        detailed_timers = self.phase_panel and self.has_detailed_timers(data)
         data = self.compute_derived_quantities(data, detailed_timers)
 
         x_values = sorted(data)
@@ -333,11 +374,16 @@ class ScalingPlot(PlotDefinition):
         fig = ax.figure
         # matplotlib-stubs lack Axes.get_subplotspec (available at runtime)
         slot = ax.get_subplotspec()  # type: ignore[attr-defined]
-        spec = slot.subgridspec(2, 2, width_ratios=[1, 1], height_ratios=[3, 1])
         ax.remove()
-
-        ax1 = fig.add_subplot(spec[:, 0])
-        ax2 = fig.add_subplot(spec[0, 1])
+        if self.phase_panel:
+            spec = slot.subgridspec(2, 2, width_ratios=[1, 1], height_ratios=[3, 1])
+            ax1 = fig.add_subplot(spec[:, 0])
+            ax2 = fig.add_subplot(spec[0, 1])
+        else:
+            spec = slot.subgridspec(1, 2)
+            ax1 = fig.add_subplot(spec[0, 0])
+            ax2 = fig.add_subplot(spec[0, 1])
+            ax2.set_xlabel(self.x_label)
         axes = [ax1, ax2]
 
         RuntimePanel(self.y_scale).draw(ax1, data)
@@ -354,7 +400,11 @@ class ScalingPlot(PlotDefinition):
 
         for axis in axes:
             self.apply_x_scale(axis, x_values)
+        self.finish_axes(ax1, ax2)
         return {"data": data, "xlabel": self.x_label}
+
+    def finish_axes(self, runtime_ax: Axes, factor_ax: Axes) -> None:
+        """Adjust the runtime and real-time factor axes after drawing."""
 
 
 class ThreadScalingPlot(ScalingPlot):
@@ -385,6 +435,46 @@ class NodeScalingPlot(ScalingPlot):
     x_variable = "num_nodes"
     x_label = "Number of Nodes"
     x_short = "#nodes"
+
+
+class DocsScalingPlot(NodeScalingPlot):
+    """
+    Node scaling for the NEST documentation: runtime and real-time factor.
+
+    Both axes are linear by default. ``--model`` fixes the y limits per
+    benchmark model, so that figures of different runs can be compared.
+    """
+
+    name = "docs-scaling"
+    stem = "docs_scaling_plot"
+    figsize = (12, 6)
+    phase_panel = False
+
+    def __init__(self, xscale: str = "linear", yscale: str = "linear", model: str | None = None):
+        super().__init__(xscale, yscale)
+        if model is not None and model not in MODEL_Y_LIMITS:
+            raise ValueError(f"model must be one of {', '.join(MODEL_Y_LIMITS)}, got {model!r}")
+        self.model = model
+
+    @classmethod
+    def options(cls) -> list[PlotOption]:
+        """Return the axis scale options and the benchmark model."""
+        return [
+            XSCALE,
+            YSCALE,
+            PlotOption(
+                name="model",
+                choices=tuple(MODEL_Y_LIMITS),
+                help="Fixed y limits of this benchmark model [default: automatic].",
+            ),
+        ]
+
+    def finish_axes(self, runtime_ax: Axes, factor_ax: Axes) -> None:
+        """Apply the y limits of ``model``."""
+        if self.model is not None:
+            runtime_top, factor_top = MODEL_Y_LIMITS[self.model]
+            runtime_ax.set_ylim(0, runtime_top)
+            factor_ax.set_ylim(0, factor_top)
 
 
 SCALING_PLOT_CLASSES: tuple[type[ScalingPlot], ...] = (
