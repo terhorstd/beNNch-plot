@@ -17,7 +17,7 @@ from bennch.plot.builtins.scaling import SCALING_PLOT_CLASSES, detect_scaling_pl
 from bennch.plot.cli.view import cli_view
 from bennch.plot.io import save_model
 from bennch.plot.io.cache import Cache, SetCache, cache_key
-from bennch.plot.io.config import load_config
+from bennch.plot.io.config import ConfigError, load_config, load_project_config, migrate_project_config
 from bennch.plot.io.config.models import Config
 from bennch.plot.io.state import DEFAULT_STATE_FILENAME, load_state
 from bennch.plot.io.state.models import State
@@ -56,7 +56,18 @@ def pass_state(func):
     return update_wrapper(new_func, func)
 
 
-@click.group(result_callback=click.pass_context(rich_view))
+class MainGroup(click.RichGroup):
+    """Top-level group: configuration errors are messages, not tracebacks."""
+
+    def invoke(self, ctx: click.Context):
+        "Run the command; report a :class:`ConfigError` as an error message."
+        try:
+            return super().invoke(ctx)
+        except ConfigError as exc:
+            raise click.ClickException(str(exc)) from exc
+
+
+@click.group(cls=MainGroup, result_callback=click.pass_context(rich_view))
 @click.option("--debug", "-d", help="increase logging to DEBUG level for given module.", multiple=True)
 def cli(debug: list[str] | None = None):
     "BeNNch-plot based plotting functions."
@@ -327,8 +338,20 @@ def cli_config():
 
 @cli_config.command("show")
 def cli_config_show() -> Config:
-    "Display loaded configuration."
-    return load_config()
+    "Display the project configuration (bennch.yaml)."
+    return load_project_config()
+
+
+@cli_config.command("migrate")
+def cli_config_migrate() -> str:
+    """
+    Create bennch.yaml from the former config.yaml.
+
+    Comments and formatting are kept, a format version is added;
+    config.yaml is left in place and ignored afterwards.
+    """
+    path = migrate_project_config()
+    return f"created {path}, config.yaml is no longer read"
 
 
 @cli.command("scaling-auto")

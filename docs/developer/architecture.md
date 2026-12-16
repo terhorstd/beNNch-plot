@@ -102,26 +102,29 @@ namespace.
 
 ## Plot definitions and loading
 
-Plots are named plot definitions (`bennch.plot.view.definition.PlotDefinition`) found by name in three layers:
-local files, a per-user configured repository and `bennch.plot.builtins`
-(see {doc}`/user-guide/extending` for the user view).
+Plots are named plot definitions (`bennch.plot.view.definition.PlotDefinition`) found by name in an ordered list of
+sources: the `views` of `bennch.yaml` (default `./` and `./plots`), the `views` of the per-user config and
+`bennch.plot.builtins` (ADR 0003; see {doc}`/user-guide/extending` for the user view).
 
 ```{uml}
 @startuml
 skinparam componentStyle rectangle
-[cli.view\n(view list / view save)] as cliview
+[cli.view\n(view list / save / sources / add-…)] as cliview
+[view.sources\nPlotSourceManager] as manager
 [plotter.Plotter\nfetch, render, save] as plotter
 [io.classes\nPlotResolver] as classes
-[LocalDirSource\n./*.py, ./plots/*.py] as local
-[RepositorySource\nviews.repository] as repo
-[BuiltinSource\nbennch.plot.builtins] as builtin
+[io.config\nbennch.yaml, user config] as config
+[FileSource\npath: sources] as files
+[PackageSource\nmodule: sources, builtins] as packages
 [view.definition\nPlotDefinition, RenderedPlot] as defn
 [io.tarball\nget_variables] as io
 
-cliview --> classes : find(name)
-classes --> local
-classes --> repo
-classes --> builtin
+cliview --> manager : sources, resolver,\nadd/remove source
+manager --> config : load_configs,\nedit_views
+manager --> classes : configured_sources,\nPlotResolver
+manager ..> classes : find(name)
+classes --> files
+classes --> packages
 cliview --> plotter : plot(definition)
 plotter --> io : required variables
 plotter --> defn : render
@@ -129,8 +132,10 @@ plotter --> defn : render
 ```
 
 * `view.definition` does not depend on `io`; the `Plotter` fetches the data and passes plain values.
-* `io.classes` only finds and loads plot classes by name (`default_resolver`); `plotter` only fetches their data,
-  draws and saves the plot; `cli.view` connects both to the command line.
+* `view.sources.PlotSourceManager` owns the plot sources: their lookup order, the `PlotResolver` over them and the
+  setup operations that change the `views` of `bennch.yaml`. `io.classes` only finds and loads plot classes by
+  name; `plotter` only fetches their data, draws and saves the plot; `cli.view` is a thin layer that parses
+  arguments and presents results.
 * `Plotter.render` creates the figure, calls `render(ax, values)` to draw the plot, adds the set ID and builds the
   `PlotMetadata`; `Plotter.save` writes the resulting `RenderedPlot` in the requested format.
 * User files are inspected statically (`io.classes.files.scan_file`) and imported with

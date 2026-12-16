@@ -16,10 +16,11 @@ The plot style is fixed in the plot definition. The output file type is chosen w
 
 ## 1. Set up the configuration
 
-The configuration is read from `config.yaml` in the current working directory, see {doc}`/concepts`.
+The configuration is read from `bennch.yaml` in the current working directory, see {doc}`/concepts`.
 The datadump `source:` section is described in {doc}`/remote-setup`.
 
-A ready-to-use `config.yaml` is provided in the `examples/doc-plots` directory of
+A ready-to-use configuration (`config.yaml`, the former name of `bennch.yaml`, still read) is provided in the
+`examples/doc-plots` directory of
 [this fork of the beNNch-plot repository](https://github.com/rihammohamed666/beNNch-plot).
 It already contains the variable definitions required to generate thread, task and node scaling plots,
 including the detailed simulation phase timers.
@@ -34,7 +35,7 @@ Besides the `source:` section, plotting requires the variable definitions descri
 
 ## 2. Define the variables
 
-The `vars` section of `config.yaml` defines which values are extracted from individual benchmark runs
+The `vars` section of `bennch.yaml` defines which values are extracted from individual benchmark runs
 and how they are retrieved.
 If you are using the provided example configuration, no additional variable definitions are required.
 
@@ -131,7 +132,7 @@ If any of them is unavailable for any run, the figure is generated without the d
      tar --wildcards -zxOf <uuid>.tgz 0*_bench/work/data/logfile_0 | grep '^time_simulate_cpu ' | cut -f2 -d' '"
    ```
 
-3. **Add the variable definition** under `vars` in `config.yaml`, using the tested `path`, `parser` and an
+3. **Add the variable definition** under `vars` in `bennch.yaml`, using the tested `path`, `parser` and an
    appropriate `cast`. For example
 
    ```yaml
@@ -156,7 +157,7 @@ The plot uses the runs in the current set. How to create a set and add runs to i
 ## 4. Create the plot
 
 Once the configuration and the current set are ready, save the built-in plot that matches the dimension your runs
-scale over, from the directory containing `config.yaml`:
+scale over, from the directory containing `bennch.yaml`:
 
 ```shell
 bennch-plot view save --type png thread-scaling --xscale log --yscale linear
@@ -211,7 +212,7 @@ identify -format '%[bennch-meta]' node_scaling_plot.png  | jq
 The output may look like this:
 ```
 {
-  "version": "1.0",
+  "version": "2.0",
   "plot": "node-scaling",
   "setid": "b9ac0a0c34a21a32fd966127458a6940",
   "uuids": [
@@ -234,9 +235,18 @@ The output may look like this:
     "e5c84b62-024e-4f08-b478-2eadc3d3ed68",
     "ff528182-0152-449c-abb2-30b28bcf8f61"
   ],
+  "definition": "bennch.plot.builtins.scaling.NodeScalingPlot",
+  "source_digest": "5d2c…",
+  "options": {"xscale": "log", "yscale": "log"},
+  "key": "9b1e…",
   …
 }
 ```
+
+`definition` names the class that drew the figure (`local:<file name>:<class>` for a plot file of the current
+directory), `options` the plot options used. `source_digest` changes whenever the source files defining the plot
+change, and `key` whenever the definition, its source or the options change; together with `setid` it identifies
+how the figure was made (see ADR 0002).
 
 This allows to extract and reformat data directly from the plot:
 ```

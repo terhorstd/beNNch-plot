@@ -220,7 +220,7 @@ class PhaseFractionsPanel(Panel):  # pylint: disable=too-few-public-methods
         ax.set_ylabel("Relative wall time [%]")
 
 
-class ScalingPlot(PlotDefinition):
+class ScalingPlot(PlotDefinition, abstract=True):
     """
     Scaling plot: runtime, real-time factor and (if available) phase panels.
 
@@ -410,7 +410,6 @@ class ScalingPlot(PlotDefinition):
 class ThreadScalingPlot(ScalingPlot):
     """Scaling plot with number of threads on the x-axis."""
 
-    name = "thread-scaling"
     stem = "thread_scaling_plot"
     x_variable = "local_num_threads"
     x_label = "Number of Threads"
@@ -420,7 +419,6 @@ class ThreadScalingPlot(ScalingPlot):
 class TaskScalingPlot(ScalingPlot):
     """Scaling plot with number of MPI tasks on the x-axis."""
 
-    name = "task-scaling"
     stem = "task_scaling_plot"
     x_variable = "tasks_per_node"
     x_label = "Number of MPI tasks per node"
@@ -430,7 +428,6 @@ class TaskScalingPlot(ScalingPlot):
 class NodeScalingPlot(ScalingPlot):
     """Scaling plot with number of nodes on the x-axis."""
 
-    name = "node-scaling"
     stem = "node_scaling_plot"
     x_variable = "num_nodes"
     x_label = "Number of Nodes"
@@ -445,7 +442,6 @@ class DocsScalingPlot(NodeScalingPlot):
     benchmark model, so that figures of different runs can be compared.
     """
 
-    name = "docs-scaling"
     stem = "docs_scaling_plot"
     figsize = (12, 6)
     phase_panel = False

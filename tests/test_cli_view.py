@@ -49,24 +49,25 @@ def fake_data(monkeypatch):
 
 
 def test_list_without_project_config():
-    """`view list` works without config.yaml and shows the builtin."""
-    result = invoke("view", "list")
-    assert result.exit_code == 0, result.output
-    assert "thread-scaling" in result.output and "builtin" in result.output
-    assert not Path("config.yaml").exists()
+    """`view list` works without bennch.yaml and shows the builtins."""
+    assert invoke("view", "list").exit_code == 0
+    result = invoke("view", "list", "--source", "bennch.plot.builtins", "--flat")
+    assert "thread-scaling" in result.output.split()
+    assert not Path("bennch.yaml").exists()
 
 
 def test_list_does_not_rewrite_project_config():
-    """config.yaml stays byte-identical after `view list`."""
-    text = "source: {host: h, path: p}  # keep my formatting\n"
-    Path("config.yaml").write_text(text)
+    """bennch.yaml stays byte-identical after `view list`/`sources`."""
+    text = "version: '1.0'\nsource: {host: h, path: p}  # keep my formatting\n"
+    Path("bennch.yaml").write_text(text)
     invoke("view", "list")
-    assert Path("config.yaml").read_text() == text
+    invoke("view", "sources")
+    assert Path("bennch.yaml").read_text() == text
 
 
 def test_list_flat_and_shadowing(write_plot):
     """--flat prints winners only; --all shows shadowed entries."""
-    write_plot(Path("plots/mine.py"), "thread-scaling", doc="My own scaling.")
+    write_plot(Path("plots/mine.py"), cls="ThreadScalingPlot", doc="My own scaling.")
     assert sorted(invoke("view", "list", "--flat").output.split()) == [
         "docs-scaling",
         "node-scaling",
@@ -75,7 +76,7 @@ def test_list_flat_and_shadowing(write_plot):
         "thread-scaling",
     ]
     result = invoke("view", "list", "--all")
-    assert "local:plots/mine.py" in result.output  # "shadowed by …" may be wrapped
+    assert "plots/mine.py" in result.output.replace("│", "").replace(" ", "")  # undo wrapping
 
 
 def test_save_help_shows_plot_options():
@@ -115,7 +116,7 @@ def test_save_local_definition():
     Path("plots").mkdir()
     Path("plots/custom.py").write_text(
         "from bennch.plot.builtins.scaling import ThreadScalingPlot\n\n"
-        "class Custom(ThreadScalingPlot):\n    'Custom scaling.'\n    name = 'custom'\n"
+        "class Custom(ThreadScalingPlot):\n    'Custom scaling.'\n"
     )
     result = invoke("view", "save", "-o", "c.pdf", "custom")
     assert result.exit_code == 0, result.output
@@ -151,7 +152,7 @@ def test_save_broken_local_plot():
     Path("bad.py").write_text(
         "from bennch.plot.view.definition import PlotDefinition\n"
         "raise RuntimeError('boom')\n"
-        "class Bad(PlotDefinition):\n    name = 'thread-scaling'\n"
+        "class ThreadScalingPlot(PlotDefinition):\n    pass\n"
     )
     result = CliRunner().invoke(cli, ["view", "save", "thread-scaling"])
     assert result.exit_code != 0

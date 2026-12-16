@@ -20,7 +20,7 @@ Plot definitions are looked up in three fixed layers (ADR 0002):
 1. `local`: `./*.py` and `./plots/*.py` of the working directory, scanned implicitly; both directories form *one*
    layer,
 2. `repository`: a single directory, `views.repository` in the per-user config
-   (`$XDG_CONFIG_HOME/bennch-plot/config.yaml`) or `BENNCH_PLOT_VIEWS_REPOSITORY`,
+   (`$XDG_CONFIG_HOME/bennch-plot/config.yaml`) or an environment variable,
 3. `builtin`: the modules of `bennch.plot.builtins`, loaded by `BuiltinSource(package=...)`.
 
 This has limits:
@@ -80,7 +80,8 @@ This has limits:
       `path: plots` (two sources, so `./` wins over `./plots/`),
    2. the sources of the per-user config (`views:`, the same list format), or `BENNCH_PLOT_VIEWS_PATH` if set
       (directories separated by `os.pathsep`, like `PYTHONPATH`), which replaces them,
-   3. `module: bennch.plot.builtins`, always last.
+   3. `module: bennch.plot.builtins`, last, unless it is listed explicitly in step 1 or 2 (it is then used, and
+      shown, only at that position).
 
    `bennch-plot view --plots-dir DIR` replaces the sources of step 1 for one invocation.
 5. **Names are unique per source, not per layer.** The first source defining a name wins, later ones are shown as
@@ -91,13 +92,18 @@ This has limits:
 7. **Module sources** are imported completely, like the builtins: all public submodules of the package, without
    the static scan, since installed code is trusted by installing it.
 8. **Setup commands for the plot sources:**
-   - `bennch-plot view sources`: the effective list in lookup order, with the file each entry comes from;
-   - `bennch-plot view add-path DIR [--first]`: append (or prepend) a path source; the directory must exist;
-   - `bennch-plot view add-module MODULE [--first]`: append (or prepend) a module source; the module must be
+   - `bennch-plot view sources`: the effective list in lookup order, with the file each entry comes from and, if it
+     differs from the entry as written, the directory it resolves to;
+   - `bennch-plot view add-path DIR [--last]`: prepend (or append) a path source; the directory must exist;
+   - `bennch-plot view add-module MODULE [--last]`: prepend (or append) a module source; the module must be
      importable in the environment of `bennch-plot` (`importlib.util.find_spec`);
-   - `bennch-plot view remove SOURCE`: remove a path or module source.
+   - `bennch-plot view remove SOURCE`: remove a path or module source;
+   - `--project` (default) changes `bennch.yaml`, `--user` the per-user config; there, relative paths are stored as
+     absolute paths, since relative entries of the user config resolve against its directory.
 
-   They create `bennch.yaml` (with `version`) if it does not exist. The per-user config is edited by hand.
+   New sources are prepended by default, since adding a source is mostly done to override plots of the existing
+   ones. They create the file (`bennch.yaml` with `version`) if it does not exist. The operations live in
+   `bennch.plot.view.sources.PlotSourceManager`; the command line only parses arguments and presents results.
 9. **References and keys:**
    - `definition` of a plot from a module source is its import path (`myplots.scaling.FancyPlot`); from a path
      source it is the source path as configured plus file and class (`myplots/mine.py:ThreadScalingPlot`). The
@@ -105,8 +111,9 @@ This has limits:
    - `PlotKey` gets an optional `distribution` field: name and version of the installed distribution providing a
      module source (`importlib.metadata`), e.g. `myplots==1.2.0`, and `bennch-plot==…` for the builtins. It is
      empty for path sources, whose content is covered by `source_digest`.
-10. **Migration of the per-user config:** `views.repository` and `BENNCH_PLOT_VIEWS_REPOSITORY` are read as a
-    single path source with a `FutureWarning`.
+10. **Per-user config without migration:** the former form `views: {repository: DIR}` and the variable for a single
+    repository directory are dropped; a user config in the old form is rejected with an error naming the file.
+    `views` as a list and `BENNCH_PLOT_VIEWS_PATH` replace them.
 
 ## Consequences
 
@@ -125,7 +132,8 @@ Negative:
 
 - `bennch.yaml` is no longer guaranteed untouched: it changes whenever a setup command is run. Round-trip editing
   keeps comments and formatting, but rare YAML constructs (anchors, unusual indentation) may be normalized in the
-  changed parts. Projects should keep it under version control.
+  changed parts, and plain strings spanning several lines are refolded at 80 characters, also in unchanged
+  entries (their values stay the same). Projects should keep it under version control.
 - Projects, documentation (about ten pages mention `config.yaml`) and examples (`examples/doc-plots/config.yaml`)
   must be migrated; `config.yaml` is read with a warning during a transition period.
 - Three places contribute plot sources (`bennch.yaml`, per-user config, environment); `view sources` must make the

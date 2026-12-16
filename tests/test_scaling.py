@@ -40,6 +40,13 @@ def test_render_metadata_matches_previous_plot(detailed, golden):
         del row["threads_per_task"]  # fetched before, but drawn by no panel
     actual = json.loads(rendered.metadata.model_dump_json())
     actual_data, expected_data = actual.pop("data"), expected.pop("data")
+    new_fields = {
+        f: actual.pop(f) for f in ("version", "definition", "source_digest", "options", "distribution", "key")
+    }
+    assert new_fields["version"] == "2.0" and expected.pop("version") == "1.0"
+    assert new_fields["definition"] == "bennch.plot.builtins.scaling.ThreadScalingPlot"
+    assert new_fields["options"] == {"xscale": "log", "yscale": "log"}
+    assert new_fields["distribution"].startswith("bennch.plot==")
     assert actual == expected
     assert actual_data.keys() == expected_data.keys()
     for x_value, row in expected_data.items():
@@ -63,7 +70,7 @@ def test_detect_scaling_plot(varying, expected):
 @pytest.mark.parametrize("cls", [ThreadScalingPlot, TaskScalingPlot, NodeScalingPlot])
 def test_scaling_plots_are_named_with_log_defaults(cls):
     """Each scaling plot has a name and --xscale/--yscale defaulting to log."""
-    assert cls.name == cls.stem.replace("_plot", "").replace("_", "-")
+    assert cls.command_name() == cls.stem.replace("_plot", "").replace("_", "-")
     plot = cls()
     assert (plot.x_scale, plot.y_scale) == ("log", "log")
     assert {opt.name: opt.default for opt in cls.options()} == {"xscale": "log", "yscale": "log"}
@@ -140,7 +147,7 @@ def test_spread_over_repetitions():
 
 def test_docs_scaling_two_panels_with_model_limits():
     """docs-scaling: 2 panels, linear axes, fixed y limits per model."""
-    assert issubclass(DocsScalingPlot, NodeScalingPlot) and DocsScalingPlot.name == "docs-scaling"
+    assert issubclass(DocsScalingPlot, NodeScalingPlot) and DocsScalingPlot.command_name() == "docs-scaling"
     assert {o.name: o.default for o in DocsScalingPlot.options()} == {
         "xscale": "linear",
         "yscale": "linear",

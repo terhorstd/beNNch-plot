@@ -29,7 +29,7 @@ bennch-plot --debug bennch.plot.cli --debug bennch.plot.io.tarball view save thr
 
 | Symptom | Cause and suggested fix |
 | --- | --- |
-| `KeyError: Variable not known: [...]` (from `bennch-plot get variables`) | A requested variable is missing under `vars` in `config.yaml`. Check its definition, see {doc}`/user-guide/creating-a-plot`. |
+| `KeyError: Variable not known: [...]` (from `bennch-plot get variables`) | A requested variable is missing under `vars` in `bennch.yaml`. Check its definition, see {doc}`/user-guide/creating-a-plot`. |
 | `FAILED: UUID=..., value='', cast=int` | The parser returned an empty or non-numeric value that could not be cast. Check the archive `path` and test the parser manually for that run, see [Defining and testing a new variable](/user-guide/creating-a-plot.md#defining-and-testing-a-new-variable). |
 
 :::{note}

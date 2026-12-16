@@ -7,7 +7,7 @@ Gaps found while converting the HedgeDoc drafts into these pages. This file is e
 
 - Page: `user-guide/extending.md`, section "Writing own extractors".
 - The draft breaks off mid-sentence: "For example, a package usable by `import nestextractors` can be used by
-  specifying a ..." The `config.yaml` syntax that selects a Python extractor is missing.
+  specifying a ..." The `bennch.yaml` syntax that selects a Python extractor is missing.
 - The drafts name a `bennch.extractors` package with default extractors. It does not exist in `src/` yet; only the
   shell-based `parser` extractor is implemented.
 

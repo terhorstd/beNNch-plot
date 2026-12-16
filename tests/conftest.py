@@ -15,7 +15,7 @@ def isolated_env(tmp_path, monkeypatch):
     monkeypatch.chdir(workdir)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))
-    monkeypatch.delenv("BENNCH_PLOT_VIEWS_REPOSITORY", raising=False)
+    monkeypatch.delenv("BENNCH_PLOT_VIEWS_PATH", raising=False)
     return workdir
 
 
@@ -25,18 +25,16 @@ from bennch.plot.view.definition import PlotDefinition
 
 class {cls}(PlotDefinition):
     """{doc}"""
-
-    name = "{name}"
 '''
 
 
 @pytest.fixture
 def write_plot():
-    """Return a helper writing a minimal plot definition file."""
+    """Return a helper writing a minimal plot definition file (one class)."""
 
-    def write(path, name, cls="MyPlot", doc="A test plot."):
+    def write(path, cls="MyPlot", doc="A test plot."):
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(PLOT_FILE.format(cls=cls, name=name, doc=doc))
+        path.write_text(PLOT_FILE.format(cls=cls, doc=doc))
         return path
 
     return write

@@ -11,8 +11,6 @@ from bennch.plot.view.options import XSCALE, YSCALE, PlotOption
 class SimplePlot(PlotDefinition):
     """Plot YVAR over XVAR with one marker per run."""
 
-    name = "simple"
-
     def __init__(self, xvar: str, yvar: str, xscale: str = "linear", yscale: str = "linear"):
         self.xvar, self.yvar = xvar, yvar
         self.xscale, self.yscale = xscale, yscale

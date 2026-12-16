@@ -15,11 +15,12 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-from bennch.plot.io.cache import SetCache
+from bennch.plot.io.cache import SetCache, cache_key
+from bennch.plot.io.classes.files import definition_ref, distribution_of, source_digest
 from bennch.plot.io.config import load_config
 from bennch.plot.io.state import load_state
 from bennch.plot.io.tarball import get_variables
-from bennch.plot.models import PlotMetadata, UuidSet
+from bennch.plot.models import PlotKey, PlotMetadata, UuidSet
 from bennch.plot.view.definition import PlotDefinition, RenderedPlot, Values
 
 log = logging.getLogger(__name__)
@@ -68,7 +69,8 @@ class Plotter:
         Create the figure, let ``definition`` draw into it and attach metadata.
 
         The set ID is printed along the right edge of the figure and stored,
-        together with the UUIDs and the fields returned by
+        together with the UUIDs, the :class:`~bennch.plot.models.PlotKey`
+        fields, its ``key`` and the fields returned by
         :meth:`~bennch.plot.view.definition.PlotDefinition.render`, in the
         plot metadata.
         """
@@ -84,8 +86,23 @@ class Plotter:
             raise
         # Just outside the right edge; bbox_inches="tight" includes it on save.
         fig.text(1.0, 0.5, set_id, rotation=90, va="center", ha="left", fontsize=8)
-        metadata = PlotMetadata(plot=definition.name, setid=set_id, uuids=uuids, **extra)
-        stem = definition.stem or definition.name.replace("-", "_")
+        plot_key = PlotKey(
+            definition=definition_ref(type(definition)),
+            source_digest=source_digest(type(definition)),
+            options=definition.option_values,
+            distribution=distribution_of(type(definition)),
+        )
+        name = definition.command_name()
+        reserved = set(PlotMetadata.model_fields) & set(extra)
+        if reserved:
+            plt.close(fig)
+            raise ValueError(
+                f"{type(definition).__name__}.render() returned reserved metadata fields: {sorted(reserved)}"
+            )
+        metadata = PlotMetadata(
+            plot=name, setid=set_id, uuids=uuids, **plot_key.model_dump(), key=cache_key(plot_key), **extra
+        )
+        stem = definition.stem or name.replace("-", "_")
         return RenderedPlot(figure=fig, metadata=metadata, default_stem=stem)
 
     def save(self, rendered: RenderedPlot) -> Path:

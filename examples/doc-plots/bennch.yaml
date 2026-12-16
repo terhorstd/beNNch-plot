@@ -1,3 +1,4 @@
+version: "1.0"
 source:
   host: jureca
   path: /p/data1/djinb33/bennch-data/bennch-datadump/
