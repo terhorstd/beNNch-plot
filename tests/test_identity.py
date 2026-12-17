@@ -65,7 +65,7 @@ def test_local_override_is_visible_in_metadata():
         "class ThreadScalingPlot(scaling.ThreadScalingPlot):\n    'My thread scaling.'\n"
     )
     entry = PlotSourceManager().resolver().find("thread-scaling")
-    assert entry.source == "plots"
+    assert entry.source == "plots" and entry.cls is not None
     local, builtin = render_meta(entry.cls()), render_meta(ThreadScalingPlot())
     assert local.plot == builtin.plot == "thread-scaling"
     assert local.definition == "plots/mine.py:ThreadScalingPlot"  # as configured, not cwd-relative
@@ -93,6 +93,7 @@ def test_source_digest_follows_file_edits():
         "from bennch.plot.view.definition import PlotDefinition\n\nclass EditPlot(PlotDefinition):\n    pass\n"
     )
     cls = PlotSourceManager().resolver().find("edit").cls
+    assert cls is not None
     before = source_digest(cls)
     Path("edit.py").write_text(Path("edit.py").read_text() + "# changed\n")
     assert source_digest(cls) != before

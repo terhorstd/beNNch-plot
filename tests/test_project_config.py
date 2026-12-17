@@ -164,7 +164,7 @@ def test_source_cell_shows_resolved_directory_only_if_different(monkeypatch, tmp
     assert _source_cell(ConfiguredSource(ModuleSource(module="m"), here, "x")).plain == "m"
 
 
-def test_user_scope_writes_the_user_config(tmp_path):
+def test_user_scope_writes_the_user_config():
     """--user changes the per-user config; relative paths become absolute."""
     from bennch.plot.io.config import user_config_path  # pylint: disable=import-outside-toplevel
 

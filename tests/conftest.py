@@ -5,6 +5,11 @@ import os
 import pytest
 
 os.environ.setdefault("MPLBACKEND", "Agg")
+# rich-click forces colored output if one of these is set (GitHub Actions sets
+# GITHUB_ACTIONS); it reads them on import, so they are removed before any test
+# module imports the command line. Tests compare plain text.
+for _variable in ("FORCE_COLOR", "PY_COLORS", "GITHUB_ACTIONS"):
+    os.environ.pop(_variable, None)
 
 
 @pytest.fixture(autouse=True)
