@@ -61,7 +61,8 @@ The command line interface in `bennch.plot.cli` is documented in the {doc}`cli`.
 ## Legacy plotting API
 
 The `bennchplot` module provides the original `plot_main` and `plot_fractions` functions used by the
-scripts in the `examples` directory. It is outdated: the built-in plots (`bennch-plot view save`) replace it.
+scripts in the `examples` directory. It is deprecated and importing it emits a `FutureWarning`: plot classes
+derived from `PlotDefinition` and the built-in plots (`bennch-plot view save`) replace it.
 
 ```{eval-rst}
 .. automodule:: bennch.plot.bennchplot
