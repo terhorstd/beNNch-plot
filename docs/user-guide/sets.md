@@ -3,12 +3,12 @@
 beNNch-plot uses the concept of the *current set* to collect multiple runs of interest into a common context,
 so that the same selection can be reused for different plots.
 Sets are always referenced by their 32-character hexadecimal set ID (`setid`).
-The current set is recorded in `config.yaml`; see {doc}`/concepts` for the definitions of run UUID, set and set ID
-and for how the configuration file is read and written.
+The current set is recorded in `state.yaml` in the current working directory; see {doc}`/concepts` for the
+definitions of run UUID, set and set ID and for how `plot.yaml` and `state.yaml` are read and written.
 
 Requirements:
 
-- A basic `config.yaml` in your current working directory with a minimal configuration
+- A basic `plot.yaml` in your current working directory with a minimal configuration
   (see {doc}`/remote-setup` for the `source:` section):
 
   ```yaml
@@ -26,10 +26,10 @@ A new empty set is created with
 bennch-plot set new
 ```
 
-It returns the set ID of the new set and selects it as the *current set* in your configuration:
+It returns the set ID of the new set and selects it as the *current set* in `state.yaml`:
 
 ```shell
-grep set config.yaml
+cat state.yaml
 ```
 
 ```text
@@ -182,7 +182,7 @@ Within the group of people accessing the same data source (the datadump), set de
 the `import` and `export` subcommands.
 `export` writes the current set as a `uuidmap.txt` file into a directory named after the set ID next to the run
 tarballs in the datadump; `import` reads it back and selects the set.
-Both commands use the `source:` section of `config.yaml` and access the datadump host via SSH
+Both commands use the `source:` section of `plot.yaml` and access the datadump host via SSH
 (see {doc}`/remote-setup`).
 
 ```shell

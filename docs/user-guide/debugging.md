@@ -14,21 +14,22 @@ The most useful modules to look at are listed in the following table.
 | --- | --- | --- |
 | `bennch.plot.io.tarball` | Calls extractor functions on datadump files. | Usually the most compute-intensive steps. Shows progress when accessing the raw data files, which functions and extractors are called, and how data files are accessed. |
 | `bennch.plot.cli` | Command line interface. | How arguments are handled and which highest-level steps are called from `bennch.plot`. |
-| `bennch.plot.view.plot_classes` | Built-in plot definitions. | Calculation of values and plot generation steps. |
+| `bennch.plot.builtins` | Built-in plot definitions. | Calculation of values and plot generation steps. |
+| `bennch.plot.io.classes` | Finding plot definitions by name. | Which files are scanned and imported, and why a file is skipped. |
 | `bennch.plot.models` | Set definitions and the local set cache. | The current set selection and the files the set cache loads. |
 
 Since modules can be quite verbose, it may not be advisable to enable debug output on many modules at the same time.
 It is easily possible, though, by repeating the option:
 
 ```shell
-bennch-plot --debug bennch.plot.cli --debug bennch.plot.io.tarball ThreadScalingPlot
+bennch-plot --debug bennch.plot.cli --debug bennch.plot.io.tarball view save thread-scaling
 ```
 
 ## Common problems
 
 | Symptom | Cause and suggested fix |
 | --- | --- |
-| `KeyError: Variable not known: [...]` (from `bennch-plot get variables`) | A requested variable is missing under `vars` in `config.yaml`. Check its definition, see {doc}`/user-guide/creating-a-plot`. |
+| `KeyError: Variable not known: [...]` (from `bennch-plot get variables`) | A requested variable is missing under `vars` in `plot.yaml`. Check its definition, see {doc}`/user-guide/creating-a-plot`. |
 | `FAILED: UUID=..., value='', cast=int` | The parser returned an empty or non-numeric value that could not be cast. Check the archive `path` and test the parser manually for that run, see [Defining and testing a new variable](/user-guide/creating-a-plot.md#defining-and-testing-a-new-variable). |
 
 :::{note}
@@ -84,9 +85,9 @@ See {doc}`/user-guide/sets` for how sets, setids and the cache relate to each ot
 ## Debugging plot scripts
 
 Plot definitions are debugged with the same mechanism.
-Enable `DEBUG` output for `bennch.plot.view.plot_classes` to follow value calculation and plot generation, and for
+Enable `DEBUG` output for `bennch.plot.builtins` (or the module of your own plot) to follow value calculation and plot generation, and for
 `bennch.plot.io.tarball` to see which data is fetched from the datadump:
 
 ```shell
-bennch-plot --debug bennch.plot.view.plot_classes --debug bennch.plot.io.tarball ThreadScalingPlot
+bennch-plot --debug bennch.plot.builtins --debug bennch.plot.io.tarball view save thread-scaling
 ```

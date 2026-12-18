@@ -1,3 +1,4 @@
+version: "1.0"
 source:
   host: jureca
   path: /p/data1/djinb33/bennch-data/bennch-datadump/
@@ -128,5 +129,3 @@ vars:
     path: 0*_bench/work/metadata/env-vars.out
     parser: grep "^BENCHMARK_ID=" | cut -f2 -d=
     cast: strip
-current_set:
-  setid: 695864f7624b5c5927415bebc882e55d

@@ -21,12 +21,12 @@ repos:
         language: system
 
   - repo: https://github.com/PyCQA/isort
-    rev: 8.0.1
+    rev: 9.0.2  # latest stable; autoupdate picked the 10.0.0b3 pre-release
     hooks:
       - id: isort
 
   - repo: https://github.com/psf/black
-    rev: 26.1.0
+    rev: 26.12.0
     hooks:
       - id: black
         args: ['--target-version=py311']
@@ -37,22 +37,25 @@ repos:
       - id: pydocstyle
 
   - repo: https://github.com/PyCQA/flake8
-    rev: 7.3.0
+    rev: 7.5.0
     hooks:
       - id: flake8
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.19.1
+    rev: v2.4.1
     hooks:
       - id: mypy
+        # Pinned tool/stub versions must match the "check" extra in pyproject.toml
+        # (verified by tools/check_versions.py).
         additional_dependencies: &TESTDEPS
           - "GitPython>=3"
           - "matplotlib"
-          - "matplotlib-stubs"
+          - "matplotlib-stubs==0.3.11"
           - "pandas"
-          - "pandas-stubs"
+          - "pandas-stubs==3.1.2.261202"
           - "pydantic"
-          - "pylint-pydantic"
+          - "pydantic-settings"
+          - "pylint-pydantic==0.4.1"
           - "pytest"
           - "python-dateutil"
           - "numpy <2.5"
@@ -61,13 +64,13 @@ repos:
           - "seaborn"
           - "semver"
           - "tol_colors"
-          - "types-python-dateutil"
-          - "types-requests"
-          - "types-seaborn"
+          - "types-python-dateutil==2.9.0.20261215"
+          - "types-requests==2.33.0.20261030"
+          - "types-seaborn==0.13.2.20261204"
         args: ["--python-version=3.11", "--explicit-package-bases"]
 
   - repo: https://github.com/PyCQA/pylint
-    rev: v4.0.5
+    rev: v4.2.0
     hooks:
       - id: pylint
         additional_dependencies: *TESTDEPS

@@ -9,7 +9,7 @@ from uuid import UUID
 from rich.progress import Progress  # not sure this should be here...
 
 from bennch.plot.io.cache import Cache
-from bennch.plot.io.config.models import Config, SourceConfig, VarConfig
+from bennch.plot.io.config.models import DataConfig, SourceConfig, VarConfig
 from bennch.plot.io.tarball.models import ValueCacheKey
 from bennch.plot.models import UuidSet
 
@@ -59,7 +59,7 @@ def get_variable_value(uuid: UUID, var: VarConfig, source: SourceConfig, optiona
     return value
 
 
-def get_variables(uuids: UuidSet, var_names: list[str], config: Config, optional: Collection[str] = ()):
+def get_variables(uuids: UuidSet, var_names: list[str], config: DataConfig, optional: Collection[str] = ()):
     """Get multiple variables from multiple uuids."""
     values = {}  # type: ignore[var-annotated]
 

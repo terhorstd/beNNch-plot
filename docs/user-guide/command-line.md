@@ -10,8 +10,18 @@ bennch-plot get --help
 ```
 
 The commands are organized in groups, for example `get` (fetch metadata for given runs), `set` (manage the
-*current set* of runs, see {doc}`/user-guide/sets`) and `config` (inspect the loaded configuration).
-Plot commands such as `ThreadScalingPlot` are described in {doc}`/user-guide/creating-a-plot`.
+*current set* of runs, see {doc}`/user-guide/sets`), `config` (inspect the loaded configuration) and `view` (list and
+save plots).
+
+Plots are selected by name:
+
+```shell
+bennch-plot view list
+bennch-plot view save --type png thread-scaling --xscale log --yscale linear
+```
+
+Creating plots is described in {doc}`/user-guide/creating-a-plot`, writing own plot definitions in
+{doc}`/user-guide/extending`.
 
 ## Global options
 

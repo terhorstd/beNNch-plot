@@ -16,10 +16,26 @@ You should have received a copy of the GNU General Public License along with
 this program. If not, see <https://www.gnu.org/licenses/>.
 
 SPDX-License-Identifier: GPL-3.0-or-later
+
+.. deprecated::
+   This module is outdated and will be removed. Plots are now classes derived
+   from :class:`bennch.plot.view.definition.PlotDefinition`, looked up by name
+   from the plot sources of ``plot.yaml`` and rendered with
+   ``bennch-plot view save NAME``.
 """
+
+import warnings
 
 import matplotlib
 import numpy as np
+
+warnings.warn(
+    "bennch.plot.bennchplot is deprecated and will be removed: plots are now classes derived from "
+    "bennch.plot.view.definition.PlotDefinition, found in the plot sources of plot.yaml and rendered with "
+    "`bennch-plot view save NAME` (see `bennch-plot view list` and the user guide 'Creating a plot').",
+    FutureWarning,
+    stacklevel=2,
+)
 
 try:
     from . import plot_params as pp

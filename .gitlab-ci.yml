@@ -1,0 +1,89 @@
+# Lint, type-check, test and build the documentation on every push and merge
+# request.
+#
+# The checks are defined in tools/check.sh (shared with
+# .github/workflows/checks.yml); their tool versions are pinned in the "check"
+# extra of pyproject.toml. The docs job mirrors .github/workflows/docs.yml.
+
+workflow:
+  rules:
+    # Merge request pipelines for merge requests, branch pipelines otherwise
+    # (no duplicate pipeline for a branch with an open merge request).
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - check
+  - docs
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  MPLBACKEND: Agg
+  PLANTUML_VERSION: "1.2026.10"
+  # sha256 of plantuml-<version>.jar, see .github/workflows/docs.yml
+  PLANTUML_SHA256: "e9bc9e6b2eb715e8c0c929f3dcb5fc1923be13f37599b09c293c66d354e88686"
+
+default:
+  interruptible: true
+  cache:
+    key:
+      files: [pyproject.toml]
+    paths: [.cache/pip]
+
+lint:
+  stage: check
+  image: python:3.14
+  script:
+    - pip install -e ".[check]"
+    - tools/check.sh lint
+
+test:
+  stage: check
+  image: python:$PYTHON_VERSION
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+  script:
+    - pip install -e ".[check]"
+    - tools/check.sh test
+
+docs:
+  stage: docs
+  needs: []
+  image: python:3.14
+  cache:
+    - key:
+        files: [pyproject.toml]
+      paths: [.cache/pip]
+    - key: plantuml-$PLANTUML_VERSION-$PLANTUML_SHA256
+      paths: [.cache/plantuml]
+  script:
+    - apt-get update
+    - apt-get install --yes --no-install-recommends default-jre-headless graphviz
+    - jar="$CI_PROJECT_DIR/.cache/plantuml/plantuml-${PLANTUML_VERSION}.jar"
+    - |
+      if [ ! -f "$jar" ]; then
+        mkdir -p "$(dirname "$jar")"
+        curl --fail --silent --show-error --location --output "$jar" \
+          "https://github.com/plantuml/plantuml/releases/download/v${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION}.jar"
+      fi
+    # Verify downloaded and cached jars alike; a mismatch fails the job.
+    - echo "${PLANTUML_SHA256}  $jar" | sha256sum --check -
+    - export PLANTUML="java -Djava.awt.headless=true -jar $jar"
+    - pip install ".[docs]"
+    - mkdir -p sphinx-logs
+    - set -o pipefail  # a failing build must not be hidden by tee
+    # Like docs.yml: any Sphinx warning fails the job, after all are reported.
+    - >-
+      make -C docs html
+      SPHINXOPTS="--fail-on-warning --keep-going --warning-file $CI_PROJECT_DIR/sphinx-logs/warnings.log"
+      2>&1 | tee sphinx-logs/build.log
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - docs/_build/html
+      - sphinx-logs

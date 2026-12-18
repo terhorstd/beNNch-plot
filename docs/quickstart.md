@@ -22,7 +22,8 @@ From the repository root:
 cd examples/doc-plots
 ```
 
-All commands must be run from this directory, because `config.yaml` is read from the current working directory.
+All commands must be run from this directory, because the project configuration (`plot.yaml`, or the former
+`config.yaml`) is read from the current working directory.
 
 Establish the SSH control connection to `hambach` in another terminal, as required by the example setup:
 
@@ -72,16 +73,17 @@ The expected set ID is `4e15640486d17fd2b67966b97117b9dd`.
 ## Generate the thread scaling plot
 
 ```shell
-bennch-plot ThreadScalingPlot
+bennch-plot view save thread-scaling
 ```
 
 To see which archives and extractors are accessed while the data is fetched, enable debug output for the
 extraction module (see {doc}`/user-guide/debugging`):
 
 ```shell
-bennch-plot --debug bennch.plot.io.tarball ThreadScalingPlot
+bennch-plot --debug bennch.plot.io.tarball view save thread-scaling
 ```
 
+The runs of the example set differ in the number of threads, hence the `thread-scaling` plot.
 The resulting file is `thread_scaling_plot.png`.
 
 ```{figure} ../examples/doc-plots/thread_scaling_plot.png

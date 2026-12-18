@@ -3,46 +3,84 @@
 
 import logging
 import sys
+import warnings
+from functools import update_wrapper
 from io import TextIOWrapper
 from itertools import product
-from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 import rich_click as click
 from rich.progress import track
 
+from bennch.plot.builtins.scaling import SCALING_PLOT_CLASSES, detect_scaling_plot
+from bennch.plot.cli.view import cli_view
+from bennch.plot.io import save_model
 from bennch.plot.io.cache import Cache, SetCache, cache_key
-from bennch.plot.io.config import Config, ConfigContext, load_config
+from bennch.plot.io.config import ConfigError, load_config, load_project_config, migrate_project_config
+from bennch.plot.io.config.models import Config
+from bennch.plot.io.state import DEFAULT_STATE_FILENAME, load_state
+from bennch.plot.io.state.models import State
 from bennch.plot.io.tarball import get_variable_value, get_variables, list_files
 from bennch.plot.io.tarball.models import ValueCacheKey
 from bennch.plot.io.uuids import export_uuid_set, import_uuid_set, import_uuids
 from bennch.plot.models import UuidSet
+from bennch.plot.plotter import Plotter
 from bennch.plot.view import rich_view
-from bennch.plot.view.doc_plot import ScalingPlot
-from bennch.plot.view.models import ModelType
-from bennch.plot.view.plot_classes import SCALING_PLOT_CLASSES, detect_scaling_plot
 
 # import matplotlib.transforms as mtransforms
 
 logging.basicConfig(level=logging.WARNING)
 log = logging.getLogger(__name__)
 
+STATE_KEY = "bennch.plot.state"
 
-@click.group(result_callback=click.pass_context(rich_view))
+
+def pass_state(func):
+    """
+    Pass the project state as first argument, loading it on first use.
+
+    The state is loaded from ``./state.yaml`` only for commands that change
+    it and saved back only if the command finishes without an exception.
+    """
+
+    @click.pass_context
+    def new_func(ctx, *args, **kwargs):
+        root = ctx.find_root()
+        if STATE_KEY not in root.meta:
+            root.meta[STATE_KEY] = load_state()
+        result = ctx.invoke(func, root.meta[STATE_KEY], *args, **kwargs)
+        save_model(root.meta[STATE_KEY], DEFAULT_STATE_FILENAME)
+        return result
+
+    return update_wrapper(new_func, func)
+
+
+class MainGroup(click.RichGroup):
+    """Top-level group: configuration errors are messages, not tracebacks."""
+
+    def invoke(self, ctx: click.Context):
+        "Run the command; report a :class:`ConfigError` as an error message."
+        try:
+            return super().invoke(ctx)
+        except ConfigError as exc:
+            raise click.ClickException(str(exc)) from exc
+
+
+@click.group(cls=MainGroup, result_callback=click.pass_context(rich_view))
 @click.option("--debug", "-d", help="increase logging to DEBUG level for given module.", multiple=True)
-@click.pass_context
-def cli(ctx, debug: list[str] | None = None):
+def cli(debug: list[str] | None = None):
     "BeNNch-plot based plotting functions."
     if sys.stdout.isatty():
         log.setLevel(logging.INFO)
-        logging.getLogger("bennch.plot.view.plot_classes").setLevel(logging.INFO)
+        logging.getLogger("bennch.plot.builtins").setLevel(logging.INFO)
     if debug is not None:
         for modulename in debug:
             log.info("increasing debugging level on %s", modulename)
             logging.getLogger(modulename).setLevel(logging.DEBUG)
 
-    ctx.obj = ctx.with_resource(ConfigContext())
+
+cli.add_command(cli_view)
 
 
 @cli.group(name="get")
@@ -61,12 +99,11 @@ def cli_get_var(uuid: UUID, var_name: str) -> None:
 
 @cli_get.command("variables")
 @click.argument("var_names", nargs=-1, required=True)
-@click.pass_obj
-def cli_get_vars(config: Config, var_names: list[str]) -> dict[UUID, dict[str, Any]]:
+def cli_get_vars(var_names: list[str]) -> dict[UUID, dict[str, Any]]:
     "Get the variable values for all runs in the current set."
     config = load_config()
     sets = SetCache()
-    uset = sets.load(config.current_set.setid)
+    uset = sets.load(load_state().current_set.setid)
 
     if not all(var_name in config.vars for var_name in var_names):
         unknowns = [var_name for var_name in var_names if var_name not in config.vars]
@@ -86,22 +123,19 @@ def cli_get_vars(config: Config, var_names: list[str]) -> dict[UUID, dict[str, A
 @click.option("--flat", is_flag=True, help="return result as flat ascii output")
 @click.argument("pattern", required=False)
 @click.argument("uuid", required=False, type=UUID, nargs=-1)
-@click.pass_obj
-def cli_get_list(
-    config: Config, flat: bool = False, pattern: str = "*", uuid: list[UUID] | None = None
-) -> dict[UUID, list[str]] | str:
+def cli_get_list(flat: bool = False, pattern: str = "*", uuid: list[UUID] | None = None) -> dict[UUID, list[str]] | str:
     """
     Get a list of files available for the given UUID(s).
 
     If PATTERN is omitted '*' is implied. If no UUID is given then all UUIDs of
     the current set are queried.
     """
+    config = load_config()
     if uuid:
         uset = UuidSet.model_validate(uuid)
     else:
-        config = load_config()
         sets = SetCache()
-        uset = sets.load(config.current_set.setid)
+        uset = sets.load(load_state().current_set.setid)
     log.debug("looking for files with pattern %s", pattern)
     log.debug("in list of uuids:\n    %s", "\n    ".join([str(u) for u in uset]))
 
@@ -127,58 +161,58 @@ def cli_set_init():
 
 
 @cli_set.command(name="new")
-@click.pass_obj
-def cli_set_new(config: Config):
+@pass_state
+def cli_set_new(state: State):
     "Set the current set of UUIDs to a new empty set."
     sets = SetCache()
 
     uset = UuidSet()
 
     sets.save(uset)
-    config.current_set.setid = uset.key
-    return config.current_set
+    state.current_set.setid = uset.key
+    return state.current_set
 
 
 @cli_set.command("add")
 @click.argument("uuids", type=UUID, nargs=-1, required=True)
-@click.pass_obj
-def cli_set_add(config: Config, uuids: tuple[UUID, ...]):
+@pass_state
+def cli_set_add(state: State, uuids: tuple[UUID, ...]):
     "Add the given UUID to the current set."
     sets = SetCache()
 
-    uset = sets.load(config.current_set.setid)
+    uset = sets.load(state.current_set.setid)
     for uuid in uuids:
         uset = uset.add(uuid)
 
     sets.save(uset)
-    config.current_set.setid = uset.key
-    return config.current_set
+    state.current_set.setid = uset.key
+    return state.current_set
 
 
 @cli_set.command("rm")
 @click.argument("uuid", type=UUID)
-@click.pass_obj
-def cli_set_remove(config: Config, uuid: UUID):
+@pass_state
+def cli_set_remove(state: State, uuid: UUID):
     "Remove the given UUID from the current set."
     sets = SetCache()
 
-    uset = sets.load(config.current_set.setid)
+    uset = sets.load(state.current_set.setid)
     uset = uset.remove(uuid)
 
     sets.save(uset)
-    config.current_set.setid = uset.key
-    return config.current_set
+    state.current_set.setid = uset.key
+    return state.current_set
 
 
 @cli_set.command("select")
 @click.argument("setid", type=str)
-@click.pass_obj
-def cli_set_select(config: Config, setid: str) -> str:
+@pass_state
+def cli_set_select(state: State, setid: str) -> str:
     "Select a known set."
     sets = SetCache()
     if setid in sets:
-        config.current_set.setid = sets.load(setid).key
-        assert config.current_set.setid == setid
+        state.current_set.setid = sets.load(setid).key
+        assert state.current_set.setid == setid
         return setid
     candidates = sets.near_match(setid)
     if len(candidates) == 0:
@@ -186,8 +220,8 @@ def cli_set_select(config: Config, setid: str) -> str:
     if len(candidates) > 1:
         raise KeyError(f"Multiple possible candidates for given setid pattern: {', '.join(candidates)}")
     setid = candidates[0]
-    config.current_set.setid = sets.load(setid).key
-    assert config.current_set.setid == setid
+    state.current_set.setid = sets.load(setid).key
+    assert state.current_set.setid == setid
     return setid
 
 
@@ -213,13 +247,12 @@ def cli_set_like(pattern: str) -> str:
     is_flag=True,
     help="Dump the list as flat uuid-per-line string instead of the machine readable format.",
 )
-# @click.pass_obj
-def cli_set_show(flat: bool = False):  # config):
+def cli_set_show(flat: bool = False):
     "Show the list of UUIDs in the current set."
-    config = load_config()
-    log.info("current set is %s", config.current_set)
+    state = load_state()
+    log.info("current set is %s", state.current_set)
     sets = SetCache()
-    uset = sets.load(config.current_set.setid)
+    uset = sets.load(state.current_set.setid)
     if flat:
         return "\n".join([str(uuid) for uuid in uset])
     return uset
@@ -228,32 +261,23 @@ def cli_set_show(flat: bool = False):  # config):
 @cli_set.command(name="from")
 @click.option("--overwrite", is_flag=True, help="Re-write the set to storage, even if it exists already.")
 @click.argument("infile", type=click.File("r"))
-@click.pass_obj
-def cli_set_from(config: Config, infile: TextIOWrapper, overwrite: bool = False):
-    # For correct wrapping of numpy-docstrings use `\b`. See
-    # https://click.palletsprojects.com/en/stable/documentation/#escaping-click-s-wrapping
-    r"""
+@pass_state
+def cli_set_from(state: State, infile: TextIOWrapper, overwrite: bool = False):
+    """
     Read UUIDs from file or stdin and form a new set.
 
-    The input is read as a text file and all matches of the regular expression
-    for UUIDs are added to a new set. Thus, the input does not need to be
-    specially formatted. Note, that this also matches UUIDs in comments and
-    other unexpected places.
+    INFILE is read as a text file and all matches of the regular expression
+    for UUIDs are added to a new set; use `-` to read from stdin. Thus, the
+    input does not need to be specially formatted. Note, that this also
+    matches UUIDs in comments and other unexpected places.
 
     The new set is selected as the new *current set*.
-
-    \b
-    Parameters
-    ----------
-    infile: filename|-
-        reads the given file and parses all found UUIDs. If filename is "-"
-        input is taken from stdin.
     """
     log.debug("reading stdin...")
     sets = SetCache()
     uset = import_uuids(infile.read())
     sets.save(uset, overwrite)
-    config.current_set.setid = uset.key
+    state.current_set.setid = uset.key
     return uset.key
 
 
@@ -275,10 +299,10 @@ def cli_testvalue(uuid: UUID, overwrite=False):
 @cli_set.command(name="import")
 @click.option("--overwrite", is_flag=True, help="Re-write the set to storage, even if it exists already.")
 @click.argument("setid", type=str)
-@click.pass_obj
-def cli_set_import(config: Config, setid: str, overwrite: bool = False):
+@pass_state
+def cli_set_import(state: State, setid: str, overwrite: bool = False):
     """Import a UUID set from the remote source."""
-    text = import_uuid_set(setid, config.source)
+    text = import_uuid_set(setid, load_config().source)
     uset = import_uuids(text)
 
     if uset.key != setid:
@@ -286,18 +310,17 @@ def cli_set_import(config: Config, setid: str, overwrite: bool = False):
 
     sets = SetCache()
     sets.save(uset, overwrite)
-    config.current_set.setid = uset.key
+    state.current_set.setid = uset.key
     return uset.key
 
 
 @cli_set.command(name="export")
-@click.pass_obj
-def cli_set_export(config: Config):
+def cli_set_export():
     """Save the current UUID set next to the remote UUID tarballs."""
     sets = SetCache()
-    uset = sets.load(config.current_set.setid)
+    uset = sets.load(load_state().current_set.setid)
 
-    export_uuid_set(uset, config.source)
+    export_uuid_set(uset, load_config().source)
     return "Set is exported to the cluster"
 
 
@@ -314,41 +337,41 @@ def cli_config():
 
 
 @cli_config.command("show")
-@click.pass_obj
-def cli_config_show(config) -> Config:
-    "Display loaded configuration."
-    return config
+def cli_config_show() -> Config:
+    "Display the project configuration (plot.yaml)."
+    return load_project_config()
 
 
-@cli.command(name="scaling")
-@click.argument("csvfile", type=click.Path(dir_okay=False, exists=True, path_type=Path))
-@click.option("--model", "-m", help="Style options for specific model.", type=click.Choice(ModelType), required=True)
-@click.option("--output", "-o", type=click.Path(exists=False, path_type=Path))  # examples=[ 'hpc-v3.9-rc1.png']
-def plot_docs(csvfile: Path, model: ModelType, output: Path) -> None:
-    "Create a standard benchmark plot for the documentation."
-    docplot = ScalingPlot()
+@cli_config.command("migrate")
+def cli_config_migrate() -> str:
+    """
+    Create plot.yaml from the former config.yaml.
 
-    plt = docplot.plot(csvfile, model)
-
-    show = False
-    if output is None:
-        log.warning("use --output to save as a file without opening a GUI.")
-        output = csvfile.with_suffix(".png")
-        show = True
-
-    plt.savefig(output, dpi=400)
-    log.info("saved as %s.", output)
-    if show:
-        plt.show()
+    Comments and formatting are kept, a format version is added;
+    config.yaml is left in place and ignored afterwards.
+    """
+    path = migrate_project_config()
+    return f"created {path}, config.yaml is no longer read"
 
 
 @cli.command("scaling-auto")
-@click.option("--xscale", type=click.Choice(["log", "linear"]), required=True, help="x-axis scale.")
-@click.option("--yscale", type=click.Choice(["log", "linear"]), required=True, help="y-axis scale.")
+@click.option("--xscale", type=click.Choice(["log", "linear"]), default="log", show_default=True, help="x-axis scale.")
+@click.option("--yscale", type=click.Choice(["log", "linear"]), default="log", show_default=True, help="y-axis scale.")
 def cli_auto_scaling_plot(xscale: str, yscale: str):
-    "Detect thread, task or node scaling from the current set and plot it."
+    """
+    Detect thread, task or node scaling and plot it (deprecated).
+
+    Use `bennch-plot view save thread-scaling` (or task-scaling,
+    node-scaling) instead.
+    """
+    warnings.warn(
+        "`bennch-plot scaling-auto` is deprecated, use `bennch-plot view save thread-scaling`, "
+        "`task-scaling` or `node-scaling` instead.",
+        FutureWarning,
+        stacklevel=1,
+    )
     config = load_config()
-    uset = UuidSet(frozenset(SetCache().load(config.current_set.setid)))
+    uset = UuidSet(frozenset(SetCache().load(load_state().current_set.setid)))
 
     # 1. Fetch only the layout variables.
     probe_vars = [cls.x_variable for cls in SCALING_PLOT_CLASSES if cls.x_variable in config.vars]
@@ -359,13 +382,13 @@ def cli_auto_scaling_plot(xscale: str, yscale: str):
     probe = get_variables(uset, probe_vars, config, optional=probe_vars)
 
     # 2. Decide which plot fits the data.
-    plot_cls = detect_scaling_plot(probe)
-    plot = plot_cls(x_scale=xscale, y_scale=yscale)
+    plot = detect_scaling_plot(probe)(xscale=xscale, yscale=yscale)
 
     # 3. Fetch the remaining variables and merge.
     remaining = [v for v in plot.required_variables if v not in probe_vars]
     rest = get_variables(uset, remaining, config, optional=plot.detailed_timer_variables)
     values = {uuid: {**probe[uuid], **rest[uuid]} for uuid in uset}
 
-    plot.plot(values, config.current_set.setid)
+    plotter = Plotter("png")
+    plotter.save(plotter.render(plot, values, uset.key))
     return values

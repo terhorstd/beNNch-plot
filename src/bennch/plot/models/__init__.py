@@ -157,9 +157,9 @@ class UuidSet(RootModel[frozenset[UUID]]):
         Return a unique identifier for this set.
 
         Currently this is the MD5 sum of the string of the JSON encoded
-        serialization of this object.
+        serialization of this object. Re-adding a UUID does not change the
+        key:
 
-            re-adding a uuid does not change key
         >>> ids = UuidSet([
         ...         "c9d6a911-e27f-49b0-bdbf-68af3ede69be",
         ...         "03413c4d-a67d-4794-adad-41683bae1fe6"
@@ -234,12 +234,49 @@ class CommentedUuidSet(BaseModel):
         return self
 
 
-class PlotMetadata(BaseModel):
-    "Metadata field stored in bennch-meta fields of plot files."
+class PlotKey(BaseModel):
+    """
+    What makes a plot: its definition, the definition's source and options.
 
-    version: Literal["1.0"] = "1.0"
+    ``cache_key(PlotKey(...))`` (:func:`bennch.plot.io.cache.cache_key`)
+    changes whenever one of these changes, like the cache keys of values.
+
+    Attributes
+    ----------
+    definition:
+        Import path of the class (``myplots.scaling.FancyPlot``), or
+        ``<source path>/<file>:<class>`` for plot files.
+    source_digest:
+        Hash of the source files of the modules along the class's MRO.
+    options:
+        Option values the definition was created with.
+    distribution:
+        ``<name>==<version>`` of the installed distribution providing the
+        class, None for plot files (ADR 0003).
+    """
+
+    definition: str
+    source_digest: str
+    options: dict[str, Any]
+    distribution: str | None = None
+
+
+class PlotMetadata(BaseModel):
+    """
+    Metadata field stored in bennch-meta fields of plot files.
+
+    Version ``1.0`` files carry only ``plot``, ``setid`` and ``uuids``;
+    version ``2.0`` adds the fields of :class:`PlotKey` and ``key``.
+    """
+
+    version: Literal["1.0", "2.0"] = "2.0"
     plot: str
     setid: str
     uuids: UuidSet
+    definition: str | None = None
+    source_digest: str | None = None
+    options: dict[str, Any] | None = None
+    distribution: str | None = None
+    key: str | None = None
 
     model_config = ConfigDict(extra="allow")

@@ -18,6 +18,7 @@ dependencies = [
     "matplotlib",
     "pandas",
     "pydantic",
+    "pydantic-settings",
     "rich_click",
     "ruamel.yaml",
     "tol_colors",
@@ -36,6 +37,24 @@ classifiers = [
 dev = [
     "bump-my-version",
     "pre-commit",
+]
+# Tools run by tools/check.sh, CI and pre-commit. This is the authoritative list
+# of tool versions; see docs/developer/maintenance.md. Linters, formatters, type
+# checkers and stubs are pinned, because new releases change their results.
+check = [
+    "black==26.12.0",
+    "flake8==7.5.0",
+    "isort==9.0.2",
+    "matplotlib-stubs==0.3.11",
+    "mypy==2.4.1",
+    "pandas-stubs==3.1.2.261202",
+    "pydocstyle==6.3.0",
+    "pylint==4.2.0",
+    "pylint-pydantic==0.4.1",
+    "pytest>=9",
+    "types-python-dateutil==2.9.0.20261215",
+    "types-requests==2.33.0.20261030",
+    "types-seaborn==0.13.2.20261204",
 ]
 docs = [
     "myst-parser",
@@ -90,7 +109,7 @@ skip_gitignore = true
 #
 [tool.mypy]
 check_untyped_defs = true
-mypy_path = "src"
+mypy_path = "src:tests"  # tests/ for the shared tests/scaling_data.py
 exclude = [
     ".git/",
     ".snakemake/",
@@ -188,8 +207,7 @@ init-hook='import sys; from pathlib import Path; sys.path.insert(0, str(Path().r
 # remove ignores at some point.
 ignore-paths = """
 	^examples/numbala/jemalloc_loader_example.py$,
-	^src/bennch/plot/bennchplot.py$,
-	^src/bennch/plot/benchmarkplots.py$
+	^src/bennch/plot/bennchplot.py$
 	"""
 
 # PyCodeStyle

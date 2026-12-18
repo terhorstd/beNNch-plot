@@ -12,14 +12,15 @@ Creating a scaling plot takes these steps:
 
 For a first complete example, see the {doc}`/quickstart`.
 
-The plot style and the output file type are currently fixed in the plot class and cannot be configured.
+The plot style is fixed in the plot definition. The output file type is chosen with `--type` (`png`, `pdf` or `svg`).
 
 ## 1. Set up the configuration
 
-The configuration is read from `config.yaml` in the current working directory, see {doc}`/concepts`.
+The configuration is read from `plot.yaml` in the current working directory, see {doc}`/concepts`.
 The datadump `source:` section is described in {doc}`/remote-setup`.
 
-A ready-to-use `config.yaml` is provided in the `examples/doc-plots` directory of
+A ready-to-use configuration (`config.yaml`, the former name of `plot.yaml`, still read) is provided in the
+`examples/doc-plots` directory of
 [this fork of the beNNch-plot repository](https://github.com/rihammohamed666/beNNch-plot).
 It already contains the variable definitions required to generate thread, task and node scaling plots,
 including the detailed simulation phase timers.
@@ -34,7 +35,7 @@ Besides the `source:` section, plotting requires the variable definitions descri
 
 ## 2. Define the variables
 
-The `vars` section of `config.yaml` defines which values are extracted from individual benchmark runs
+The `vars` section of `plot.yaml` defines which values are extracted from individual benchmark runs
 and how they are retrieved.
 If you are using the provided example configuration, no additional variable definitions are required.
 
@@ -88,14 +89,14 @@ Extractors implemented in Python are described in {doc}`/user-guide/extending`.
 
 ### Variables needed for scaling plots
 
-The scaling plots need the following variables:
+Each scaling plot consists of panels; it fetches its x-axis variable plus the variables of its panels:
 
 | Purpose | Variables |
 | --- | --- |
-| Detecting the scaling dimension | `local_num_threads`, `tasks_per_node`, `num_nodes` |
-| Task and node scaling layout | `threads_per_task` |
-| Runtime and real-time factor | `py_time_create`, `py_time_connect`, `time_simulate`, `model_time_sim` |
-| Simulation phase breakdown (optional) | `time_update`, `time_collocate_spike_data`, `time_communicate_spike_data`, `time_deliver_spike_data`, `time_omp_synchronization_simulation`, `time_mpi_synchronization` |
+| x axis (one per plot) | `local_num_threads` (`thread-scaling`), `tasks_per_node` (`task-scaling`), `num_nodes` (`node-scaling`) |
+| Runtime panel | `py_time_create`, `py_time_connect`, `time_simulate` |
+| Real-time factor panel | `time_simulate`, `model_time_sim` |
+| Simulation phase panel (optional) | `time_update`, `time_collocate_spike_data`, `time_communicate_spike_data`, `time_deliver_spike_data`, `time_omp_synchronization_simulation`, `time_mpi_synchronization` |
 
 The phase breakdown timers are optional.
 If any of them is unavailable for any run, the figure is generated without the detailed breakdown panel.
@@ -131,7 +132,7 @@ If any of them is unavailable for any run, the figure is generated without the d
      tar --wildcards -zxOf <uuid>.tgz 0*_bench/work/data/logfile_0 | grep '^time_simulate_cpu ' | cut -f2 -d' '"
    ```
 
-3. **Add the variable definition** under `vars` in `config.yaml`, using the tested `path`, `parser` and an
+3. **Add the variable definition** under `vars` in `plot.yaml`, using the tested `path`, `parser` and an
    appropriate `cast`. For example
 
    ```yaml
@@ -155,37 +156,52 @@ The plot uses the runs in the current set. How to create a set and add runs to i
 
 ## 4. Create the plot
 
-Once the configuration and the current set are ready, run the plot command from the directory containing
-`config.yaml`:
+Once the configuration and the current set are ready, save the built-in plot that matches the dimension your runs
+scale over, from the directory containing `plot.yaml`:
 
 ```shell
-bennch-plot scaling-auto --xscale log --yscale linear
+bennch-plot view save --type png thread-scaling --xscale log --yscale linear
 ```
 
-The arguments `--xscale` and `--yscale` set the scaling of the x axis and the y axis.
-Each accepts either `log` or `linear`.
+The options `--xscale` and `--yscale` set the scaling of the x axis and the y axis.
+Each accepts either `log` or `linear` and defaults to `log`.
+Options of `view save` itself (`--type`, `--output`, `--dpi`) go before the plot name, options of the plot after it.
+`bennch-plot view save thread-scaling --help` lists the options of the plot, `bennch-plot view list` all available
+plots (see {doc}`/user-guide/extending` for writing your own).
 
-The command detects the scaling dimension, fetches all variables required by the plot for every run in the
-current set and writes the figure to the current directory.
+The command fetches all variables required by the plot for every run in the current set and writes the figure to
+the current directory.
 If something goes wrong, see {doc}`/user-guide/debugging`.
 
-### Automatic scaling detection
+### Built-in scaling plots
 
-The command first retrieves `num_nodes`, `tasks_per_node` and `local_num_threads` for every run in the current set,
-checks which of these variables varies across the runs and selects the corresponding plot.
+Choose the plot by the variable that varies across the runs of your set:
 
-| Variable that varies | Plot type | Output file |
+| Variable that varies | Plot | Default output file |
 | --- | --- | --- |
-| `num_nodes` | Node scaling | `node_scaling_plot.png` |
-| `tasks_per_node` | Task scaling | `task_scaling_plot.png` |
-| `local_num_threads` | Thread scaling | `thread_scaling_plot.png` |
+| `num_nodes` | `node-scaling` | `node_scaling_plot.png` |
+| `tasks_per_node` | `task-scaling` | `task_scaling_plot.png` |
+| `local_num_threads` | `thread-scaling` | `thread_scaling_plot.png` |
 
-If more than one variable varies, the priority is nodes > tasks > threads, and a warning is issued.
-If none varies, the command stops because there is no scaling dimension in the selected runs.
+To look at any two variables without averaging, the `simple` plot draws one marker per run:
 
-Automatic detection identifies the varying resource dimension;
-it does not establish that the runs constitute a scientifically controlled strong- or weak-scaling experiment.
+```shell
+bennch-plot view save simple --xvar num_nodes --yvar time_simulate --yscale log
+```
+
+Both `--xvar` and `--yvar` take names of variables defined under `vars`; `--xscale` and `--yscale` default to
+`linear`.
+
+The scaling plots average all runs with the same value of that variable.
+It does not check that the other layout variables are constant, nor that the runs constitute a scientifically
+controlled strong- or weak-scaling experiment.
 Select comparable runs appropriate to the intended analysis.
+
+:::{note}
+The former command `bennch-plot scaling-auto` detected the varying variable automatically.
+It still works, but is deprecated and prints a `FutureWarning`; automatic detection will return as part of the
+`view` commands later.
+:::
 
 :::{note} Figure metadata
 Bennch-plot writes various fields of metadata into the stored images. Using ImageMagick's `identify` command one can extract the metadata and directly parse the json:
@@ -196,8 +212,8 @@ identify -format '%[bennch-meta]' node_scaling_plot.png  | jq
 The output may look like this:
 ```
 {
-  "version": "1.0",
-  "plot": "node_scaling_plot",
+  "version": "2.0",
+  "plot": "node-scaling",
   "setid": "b9ac0a0c34a21a32fd966127458a6940",
   "uuids": [
     "0ff29956-a9fd-410d-a992-b08894b12075",
@@ -219,9 +235,18 @@ The output may look like this:
     "e5c84b62-024e-4f08-b478-2eadc3d3ed68",
     "ff528182-0152-449c-abb2-30b28bcf8f61"
   ],
+  "definition": "bennch.plot.builtins.scaling.NodeScalingPlot",
+  "source_digest": "5d2c…",
+  "options": {"xscale": "log", "yscale": "log"},
+  "key": "9b1e…",
   …
 }
 ```
+
+`definition` names the class that drew the figure (`local:<file name>:<class>` for a plot file of the current
+directory), `options` the plot options used. `source_digest` changes whenever the source files defining the plot
+change, and `key` whenever the definition, its source or the options change; together with `setid` it identifies
+how the figure was made (see ADR 0002).
 
 This allows to extract and reformat data directly from the plot:
 ```
