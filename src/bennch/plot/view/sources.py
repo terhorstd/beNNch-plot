@@ -51,7 +51,7 @@ class PlotSourceManager:
         """
         Add the existing ``directory`` to the plot sources.
 
-        ``bennch.yaml`` stores it as given (relative to ``bennch.yaml``); the
+        ``plot.yaml`` stores it as given (relative to ``plot.yaml``); the
         per-user config (``user``) stores a relative path as absolute path,
         since its relative paths are relative to the user config directory.
         Returns the changed file.
@@ -67,7 +67,7 @@ class PlotSourceManager:
         """
         Add the installed package ``module`` to the plot sources.
 
-        Goes to ``bennch.yaml``, or the per-user config if ``user`` is set.
+        Goes to ``plot.yaml``, or the per-user config if ``user`` is set.
         Returns the changed file.
         """
         try:

@@ -1,4 +1,4 @@
-"Tests for the project file bennch.yaml and its setup commands (ADR 0003)."
+"Tests for the project file plot.yaml and its setup commands (ADR 0003)."
 
 from pathlib import Path
 
@@ -23,32 +23,32 @@ def test_no_project_file_gives_defaults():
         load_config()
 
 
-def test_bennch_yaml_is_read():
-    """bennch.yaml holds source, vars and views."""
-    Path("bennch.yaml").write_text('version: "1.0"\n' + DATA + "views:\n  - path: mine\n")
+def test_plot_yaml_is_read():
+    """plot.yaml holds source, vars and views."""
+    Path("plot.yaml").write_text('version: "1.0"\n' + DATA + "views:\n  - path: mine\n")
     config = load_config()
     assert config.source.host == "h" and list(config.vars) == ["x"]
     assert [v.label for v in config.views] == ["mine"]
 
 
 def test_legacy_config_yaml_is_read_with_warning():
-    """Without bennch.yaml, config.yaml is read with a FutureWarning."""
+    """Without plot.yaml, config.yaml is read with a FutureWarning."""
     Path("config.yaml").write_text(DATA)
     with pytest.warns(FutureWarning, match="config migrate"):
         assert load_config().source.host == "h"
 
 
-def test_bennch_yaml_wins_over_config_yaml(caplog):
-    """If both exist, bennch.yaml is used, config.yaml reported ignored."""
+def test_plot_yaml_wins_over_config_yaml(caplog):
+    """If both exist, plot.yaml is used, config.yaml reported ignored."""
     Path("config.yaml").write_text(DATA.replace("host: h", "host: old"))
-    Path("bennch.yaml").write_text(DATA)
+    Path("plot.yaml").write_text(DATA)
     assert load_config().source.host == "h"
     assert "config.yaml is ignored" in caplog.text
 
 
 def test_unknown_version_is_rejected():
     """Files of an unknown format version fail with a clear message."""
-    Path("bennch.yaml").write_text('version: "9.9"\n')
+    Path("plot.yaml").write_text('version: "9.9"\n')
     with pytest.raises(ValueError, match="unsupported format version '9.9'"):
         load_project_config()
 
@@ -58,10 +58,10 @@ def test_migrate_keeps_comments_and_adds_version():
     Path("config.yaml").write_text(DATA)
     result = invoke("config", "migrate")
     assert result.exit_code == 0, result.output
-    text = Path("bennch.yaml").read_text()
+    text = Path("plot.yaml").read_text()
     assert text.startswith('version: "1.0"\n') and "# where the tarballs are" in text
     assert Path("config.yaml").read_text() == DATA
-    assert invoke("config", "migrate").exit_code != 0  # bennch.yaml exists now
+    assert invoke("config", "migrate").exit_code != 0  # plot.yaml exists now
 
 
 def test_migrate_keeps_long_strings_without_trailing_spaces():
@@ -71,23 +71,23 @@ def test_migrate_keeps_long_strings_without_trailing_spaces():
     Path("config.yaml").write_text(f"vars:\n  x:\n    path: a\n    parser: {first}\n      | awk {rest}\n")
     assert invoke("config", "migrate").exit_code == 0
     assert load_project_config().vars["x"].parser == parser
-    assert not [line for line in Path("bennch.yaml").read_text().splitlines() if line.endswith(" ")]
+    assert not [line for line in Path("plot.yaml").read_text().splitlines() if line.endswith(" ")]
 
 
 def test_add_path_creates_file_and_keeps_comments():
-    """add-path creates bennch.yaml, later edits keep the user's comments."""
+    """add-path creates plot.yaml, later edits keep the user's comments."""
     Path("mine").mkdir()
     Path("other").mkdir()
     assert invoke("view", "add-path", "mine").exit_code == 0
     assert load_project_config().version == "1.0"
-    Path("bennch.yaml").write_text(Path("bennch.yaml").read_text() + "# my note\n")
+    Path("plot.yaml").write_text(Path("plot.yaml").read_text() + "# my note\n")
     result = invoke("view", "add-path", "other")
     assert result.exit_code == 0, result.output
     assert [v.label for v in load_project_config().views] == ["other", "mine"]
     Path("last").mkdir()
     assert invoke("view", "add-path", "--last", "last").exit_code == 0
     assert [v.label for v in load_project_config().views] == ["other", "mine", "last"]
-    assert "# my note" in Path("bennch.yaml").read_text()
+    assert "# my note" in Path("plot.yaml").read_text()
 
 
 def test_add_path_refuses_duplicates_and_missing_dirs():
@@ -99,12 +99,12 @@ def test_add_path_refuses_duplicates_and_missing_dirs():
 
 
 def test_setup_command_refuses_to_shadow_config_yaml():
-    """add-path does not create bennch.yaml next to config.yaml."""
+    """add-path does not create plot.yaml next to config.yaml."""
     Path("config.yaml").write_text(DATA)
     Path("mine").mkdir()
     result = invoke("view", "add-path", "mine")
     assert result.exit_code != 0 and "config migrate" in result.output
-    assert not Path("bennch.yaml").exists()
+    assert not Path("plot.yaml").exists()
 
 
 def test_add_module_and_remove():
@@ -120,7 +120,7 @@ def test_add_module_and_remove():
 @pytest.mark.parametrize("text", ["", "views:\n", "views: null\n"])
 def test_add_path_to_empty_file_or_views(text):
     """An empty file or empty views get the source and a version."""
-    Path("bennch.yaml").write_text(text)
+    Path("plot.yaml").write_text(text)
     Path("mine").mkdir()
     result = invoke("view", "add-path", "mine")
     assert result.exit_code == 0, result.output
@@ -129,8 +129,8 @@ def test_add_path_to_empty_file_or_views(text):
 
 
 def test_non_mapping_file_is_a_clean_error():
-    """A bennch.yaml that is not a mapping is reported, not a traceback."""
-    Path("bennch.yaml").write_text("- a\n- b\n")
+    """A plot.yaml that is not a mapping is reported, not a traceback."""
+    Path("plot.yaml").write_text("- a\n- b\n")
     Path("mine").mkdir()
     result = invoke("view", "add-path", "mine")
     assert result.exit_code == 1 and "must contain a mapping" in result.output
@@ -171,7 +171,7 @@ def test_user_scope_writes_the_user_config():
     Path("mine").mkdir()
     result = invoke("view", "add-path", "--user", "mine")
     assert result.exit_code == 0, result.output
-    assert not Path("bennch.yaml").exists()
+    assert not Path("plot.yaml").exists()
     assert [v.label for v in load_user_config().views] == [str(Path("mine").absolute())]
     assert invoke("view", "remove", "--user", "mine").exit_code == 0  # matches the stored absolute path
     assert not load_user_config().views
@@ -185,7 +185,7 @@ def test_configured_builtins_are_listed_once():
     """Builtins configured explicitly are not appended a second time."""
     assert invoke("view", "add-module", "bennch.plot.builtins").exit_code == 0
     rows = [line for line in invoke("view", "sources").output.splitlines() if "bennch.plot.builtins" in line]
-    assert len(rows) == 1 and "bennch.yaml" in rows[0]
+    assert len(rows) == 1 and "plot.yaml" in rows[0]
 
 
 def test_user_config_origin_is_shown_below_home(monkeypatch, tmp_path):
@@ -195,7 +195,7 @@ def test_user_config_origin_is_shown_below_home(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     assert _home_as_tilde(f"{tmp_path}/.config/bennch-plot/config.yaml") == "~/.config/bennch-plot/config.yaml"
     assert _home_as_tilde(f"{tmp_path}x/file") == f"{tmp_path}x/file"
-    assert _home_as_tilde("bennch.yaml") == "bennch.yaml"
+    assert _home_as_tilde("plot.yaml") == "plot.yaml"
 
 
 def test_manager_rereads_sources_after_a_change():

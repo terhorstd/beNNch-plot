@@ -22,7 +22,7 @@ From the repository root:
 cd examples/doc-plots
 ```
 
-All commands must be run from this directory, because the project configuration (`bennch.yaml`, or the former
+All commands must be run from this directory, because the project configuration (`plot.yaml`, or the former
 `config.yaml`) is read from the current working directory.
 
 Establish the SSH control connection to `hambach` in another terminal, as required by the example setup:

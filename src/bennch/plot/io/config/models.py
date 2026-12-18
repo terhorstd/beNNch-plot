@@ -25,7 +25,7 @@ class VarConfig(BaseModel):
     cast: str = Field(default="str", description="call a transfrom function after loading the value")
 
 
-#: Supported format versions of the project file ``bennch.yaml``.
+#: Supported format versions of the project file ``plot.yaml``.
 SUPPORTED_VERSIONS = ("1.0",)
 
 
@@ -60,7 +60,7 @@ ViewSource = PathSource | ModuleSource
 
 class Config(BaseModel):
     """
-    Project configuration file format (``bennch.yaml``, see ADR 0003).
+    Project configuration file format (``plot.yaml``, see ADR 0003).
 
     Holds the data ``source``, the variable extraction (``vars``) and the plot
     sources (``views``, first match wins). ``source`` may be missing in files

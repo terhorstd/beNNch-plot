@@ -338,14 +338,14 @@ def cli_config():
 
 @cli_config.command("show")
 def cli_config_show() -> Config:
-    "Display the project configuration (bennch.yaml)."
+    "Display the project configuration (plot.yaml)."
     return load_project_config()
 
 
 @cli_config.command("migrate")
 def cli_config_migrate() -> str:
     """
-    Create bennch.yaml from the former config.yaml.
+    Create plot.yaml from the former config.yaml.
 
     Comments and formatting are kept, a format version is added;
     config.yaml is left in place and ignored afterwards.

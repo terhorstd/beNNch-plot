@@ -20,7 +20,7 @@ Datadump
   This may be a simple directory on a shared filesystem, or a managed git-annex type repository, etc.
   This is a temporary concept and may be replaced by other concepts of data repositories or databases.
   Currently the shared folder with all `<UUID>.tar.gz` files is conventionally called `bennch-datadump`.
-  The location is configured in the `source` section of `bennch.yaml`, see {doc}`/remote-setup`.
+  The location is configured in the `source` section of `plot.yaml`, see {doc}`/remote-setup`.
 
 Set
 : A *set* (or *UUID set*) defines multiple runs to be used for an analysis, for example to extract data for
@@ -87,7 +87,7 @@ Analysis
   HIDE_STEREOTYPE()
   LAYOUT_LANDSCAPE()
   Component(set, "af42…d3", "UUID set")
-  Component(config, "vars", "bennch.yaml")
+  Component(config, "vars", "plot.yaml")
   Component(analysis, "scaling plot", "analysis")
   Component(extractors, "Extractors")
   Component_Ext(data, "data", "source data-dump\nand cached values")
@@ -118,19 +118,19 @@ same variable in the local directory (project scope).
 
 1. Package defaults
 2. `$XDG_CONFIG_HOME`
-3. `./bennch.yaml` (current working directory) contains the definitions specific to the current study
+3. `./plot.yaml` (current working directory) contains the definitions specific to the current study
    * may include group definitions
 
 :::{note}
 The scopes above describe the intended design.
-In the current implementation, `bennch-plot` reads the data and variable definitions only from `bennch.yaml` in
+In the current implementation, `bennch-plot` reads the data and variable definitions only from `plot.yaml` in
 the current working directory; package defaults and `$XDG_CONFIG_HOME` are not loaded for them. Plot sources
 are read from both, see {doc}`/user-guide/extending`.
 :::
 
-### The `bennch.yaml` file
+### The `plot.yaml` file
 
-`bennch-plot` reads the project configuration `bennch.yaml` from the **current working directory**.
+`bennch-plot` reads the project configuration `plot.yaml` from the **current working directory**.
 All commands should therefore be executed from the directory containing this file.
 
 ```yaml
@@ -142,20 +142,20 @@ views:            # plot sources, see the user guide on own plots
   - path: plots
 ```
 
-`version` is the format version of the file. Commands that read, fetch or plot never write `bennch.yaml`; only
+`version` is the format version of the file. Commands that read, fetch or plot never write `plot.yaml`; only
 setup commands, whose purpose is to change the configuration (for example `bennch-plot view add-path`), change
 it. They edit it in place and keep comments and formatting of the other entries (ADR 0003).
 
 :::{note}
-The file was called `config.yaml` before. Without `bennch.yaml` it is still read, with a warning;
-`bennch-plot config migrate` creates `bennch.yaml` from it, keeping its comments. If both files exist,
+The file was called `config.yaml` before. Without `plot.yaml` it is still read, with a warning;
+`bennch-plot config migrate` creates `plot.yaml` from it, keeping its comments. If both files exist,
 `config.yaml` is ignored.
 :::
 
 ### The `state.yaml` file
 
 The working state of a study directory, currently the *current set* (`current_set`), is kept in `state.yaml` next
-to `bennch.yaml`.
+to `plot.yaml`.
 Commands that change the current set (for example `bennch-plot set add`) write `state.yaml` when they finish
 successfully; if a command fails with an exception, the file is not written.
 

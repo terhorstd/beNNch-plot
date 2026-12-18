@@ -40,7 +40,7 @@ def cli_view(ctx: click.Context, plots_dirs: tuple[Path, ...]):
     List, save and configure named plots.
 
     Plots are looked up by name in an ordered list of sources, the first
-    match wins: the `views` of bennch.yaml (default: ./ and ./plots), the
+    match wins: the `views` of plot.yaml (default: ./ and ./plots), the
     `views` of the user config (or $BENNCH_PLOT_VIEWS_PATH), and the built-in
     plots. See `bennch-plot view sources`.
     """
@@ -233,7 +233,7 @@ def _scope_option(command):
         "--project/--user",
         "project",
         default=True,
-        help="Change bennch.yaml (default) or the per-user config.",
+        help="Change plot.yaml (default) or the per-user config.",
     )(command)
 
 
@@ -246,7 +246,7 @@ def cli_view_add_path(ctx: click.Context, directory: str, first: bool, project: 
     """
     Add DIRECTORY to the plot sources.
 
-    bennch.yaml stores the path as given (relative to bennch.yaml); the user
+    plot.yaml stores the path as given (relative to plot.yaml); the user
     config stores relative paths as absolute paths.
     """
     return f"added path {directory} to {get_manager(ctx).add_path(directory, first, user=not project)}"

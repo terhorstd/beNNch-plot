@@ -1,4 +1,4 @@
-# ADR 0003: Project file `bennch.yaml` with explicit, ordered plot sources
+# ADR 0003: Project file `plot.yaml` with explicit, ordered plot sources
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
@@ -37,7 +37,7 @@ This has limits:
 
 ## Decision
 
-1. **`bennch.yaml` replaces `config.yaml` as the project configuration.** It holds the former `config.yaml` content
+1. **`plot.yaml` replaces `config.yaml` as the project configuration.** It holds the former `config.yaml` content
    (`source`, `vars`), the plot sources (`views`) and a format version:
 
    ```yaml
@@ -51,7 +51,7 @@ This has limits:
        parser: grep -i time_simulate | cut -f2
        cast: float
    views:                       # plot sources, first match wins
-     - path: myplots/           # relative to the directory of bennch.yaml
+     - path: myplots/           # relative to the directory of plot.yaml
      - path: ~/lab/bennch-plots
      - module: myplots          # an installed package
    ```
@@ -61,22 +61,22 @@ This has limits:
    separate: it changes with every `set select` and is not configuration.
 2. **Changing the configuration: round trip, explicit commands only.** The read-only rule of `config.yaml` is
    replaced by:
-   - `bennch.yaml` is changed only by *setup-style* commands whose purpose is to change the configuration (e.g.
+   - `plot.yaml` is changed only by *setup-style* commands whose purpose is to change the configuration (e.g.
      `view add-path`, and later commands such as adding a variable). Commands that read, fetch or plot (`view list`,
      `view save`, `get ...`, `set ...`) never write it.
    - Changes are made in round-trip mode (ruamel.yaml): comments, key order, quoting and formatting of untouched
      parts are kept; only the changed entries differ.
    - Tests check both: reading commands leave the file byte-identical, setup commands change only their entries.
 3. **Migration from `config.yaml`:**
-   - Without `bennch.yaml`, `config.yaml` is still read, with a `FutureWarning` pointing to the migration command.
-   - `bennch-plot config migrate` (a setup command) creates `bennch.yaml` from `config.yaml` in round-trip mode,
+   - Without `plot.yaml`, `config.yaml` is still read, with a `FutureWarning` pointing to the migration command.
+   - `bennch-plot config migrate` (a setup command) creates `plot.yaml` from `config.yaml` in round-trip mode,
      keeping its comments, and adds `version`. It does not delete `config.yaml`.
-   - If both files exist, `bennch.yaml` is used and a warning says that `config.yaml` is ignored.
+   - If both files exist, `plot.yaml` is used and a warning says that `config.yaml` is ignored.
    - Cached values stay valid: cache keys are computed from the `VarConfig` content (`ValueCacheKey`), not from
      the file it is read from.
 4. **`views` is an ordered list of sources.** Each entry is one source, either a directory (`path:`) or an installed
    package (`module:`). The complete lookup order is:
-   1. the sources of `bennch.yaml`, or, if it has none, the implicit default `path: .` followed by
+   1. the sources of `plot.yaml`, or, if it has none, the implicit default `path: .` followed by
       `path: plots` (two sources, so `./` wins over `./plots/`),
    2. the sources of the per-user config (`views:`, the same list format), or `BENNCH_PLOT_VIEWS_PATH` if set
       (directories separated by `os.pathsep`, like `PYTHONPATH`), which replaces them,
@@ -98,11 +98,11 @@ This has limits:
    - `bennch-plot view add-module MODULE [--last]`: prepend (or append) a module source; the module must be
      importable in the environment of `bennch-plot` (`importlib.util.find_spec`);
    - `bennch-plot view remove SOURCE`: remove a path or module source;
-   - `--project` (default) changes `bennch.yaml`, `--user` the per-user config; there, relative paths are stored as
+   - `--project` (default) changes `plot.yaml`, `--user` the per-user config; there, relative paths are stored as
      absolute paths, since relative entries of the user config resolve against its directory.
 
    New sources are prepended by default, since adding a source is mostly done to override plots of the existing
-   ones. They create the file (`bennch.yaml` with `version`) if it does not exist. The operations live in
+   ones. They create the file (`plot.yaml` with `version`) if it does not exist. The operations live in
    `bennch.plot.view.sources.PlotSourceManager`; the command line only parses arguments and presents results.
 9. **References and keys:**
    - `definition` of a plot from a module source is its import path (`myplots.scaling.FancyPlot`); from a path
@@ -130,13 +130,13 @@ Positive:
 
 Negative:
 
-- `bennch.yaml` is no longer guaranteed untouched: it changes whenever a setup command is run. Round-trip editing
+- `plot.yaml` is no longer guaranteed untouched: it changes whenever a setup command is run. Round-trip editing
   keeps comments and formatting, but rare YAML constructs (anchors, unusual indentation) may be normalized in the
   changed parts, and plain strings spanning several lines are refolded at 80 characters, also in unchanged
   entries (their values stay the same). Projects should keep it under version control.
 - Projects, documentation (about ten pages mention `config.yaml`) and examples (`examples/doc-plots/config.yaml`)
   must be migrated; `config.yaml` is read with a warning during a transition period.
-- Three places contribute plot sources (`bennch.yaml`, per-user config, environment); `view sources` must make the
+- Three places contribute plot sources (`plot.yaml`, per-user config, environment); `view sources` must make the
   result obvious.
 - The implicit default keeps executing qualifying files in `./` and `./plots/` of projects without plot sources.
 - Plot references of path sources depend on how the path is written in the configuration (`myplots/` vs.
@@ -147,7 +147,7 @@ Negative:
 
 ## Alternatives considered
 
-Keep `config.yaml` read-only and add `bennch.yaml` for the plot sources only
+Keep `config.yaml` read-only and add `plot.yaml` for the plot sources only
 : Keeps the guarantee that the data configuration is never written, but splits the project configuration over two
   files and repeats the problem for every later setting that commands should change.
 
@@ -164,6 +164,6 @@ Python entry points (`[project.entry-points."bennch.plot.views"]`)
 Keep the fixed layers and treat `./` and `./plots/` as two layers
 : Solves the immediate conflict only; no installed packages, no ordering, one shared directory.
 
-Search `bennch.yaml` in parent directories (like `.git`)
+Search `plot.yaml` in parent directories (like `.git`)
 : Convenient in subdirectories, but differs from `state.yaml`, which is read from the working directory. Can be
   added later for all project files together.

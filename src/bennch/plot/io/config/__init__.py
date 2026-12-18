@@ -1,9 +1,9 @@
 """
-Configuration files: the project file ``bennch.yaml`` and the per-user config.
+Configuration files: the project file ``plot.yaml`` and the per-user config.
 
-``bennch.yaml`` (ADR 0003) replaces the former project file ``config.yaml``,
-which is still read, with a ``FutureWarning``, if ``bennch.yaml`` does not
-exist. Reading never writes a file; only setup commands change ``bennch.yaml``
+``plot.yaml`` (ADR 0003) replaces the former project file ``config.yaml``,
+which is still read, with a ``FutureWarning``, if ``plot.yaml`` does not
+exist. Reading never writes a file; only setup commands change ``plot.yaml``
 or the per-user config, through :func:`edit_project_config` and
 :func:`edit_user_config`, in round-trip mode so that comments and formatting
 are kept.
@@ -34,7 +34,7 @@ class ConfigError(ValueError):
 
 
 #: Project configuration file in the working directory.
-PROJECT_FILENAME = "bennch.yaml"
+PROJECT_FILENAME = "plot.yaml"
 #: Former project configuration file, still read with a warning.
 LEGACY_PROJECT_FILENAME = "config.yaml"
 #: Per-user configuration file in the XDG config directory.
@@ -54,7 +54,7 @@ def project_config_path() -> Path | None:
     """
     Return the project configuration file of the working directory.
 
-    ``bennch.yaml`` if it exists (with a warning if ``config.yaml`` exists as
+    ``plot.yaml`` if it exists (with a warning if ``config.yaml`` exists as
     well), else ``config.yaml`` with a ``FutureWarning``, else None.
     """
     project, legacy = Path(PROJECT_FILENAME), Path(LEGACY_PROJECT_FILENAME)
@@ -202,7 +202,7 @@ def _ensure_version(data: CommentedMap) -> None:
 
 def edit_project_config(change: Callable[[CommentedMap], None]) -> Path:
     """
-    Apply ``change`` to ``bennch.yaml`` in round-trip mode and save it.
+    Apply ``change`` to ``plot.yaml`` in round-trip mode and save it.
 
     Creates the file (with ``version``) if needed. Refuses to create it next
     to a ``config.yaml``, which would then be ignored; migrate first.
@@ -248,7 +248,7 @@ def edit_views(change: Callable[[MutableSequence[Any]], None], user: bool = Fals
     Apply ``change`` to the ``views`` list of a configuration file.
 
     ``change`` receives the list of sources (mappings such as
-    ``{"path": DIR}``) and changes it in place. The file is ``bennch.yaml``,
+    ``{"path": DIR}``) and changes it in place. The file is ``plot.yaml``,
     or the per-user config if ``user`` is set; see :func:`edit_project_config`
     and :func:`edit_user_config`. Returns the changed file.
     """
@@ -263,7 +263,7 @@ def edit_views(change: Callable[[MutableSequence[Any]], None], user: bool = Fals
 
 def migrate_project_config() -> Path:
     """
-    Create ``bennch.yaml`` from ``config.yaml``, keeping its comments.
+    Create ``plot.yaml`` from ``config.yaml``, keeping its comments.
 
     Adds ``version``; ``config.yaml`` is left in place.
     """

@@ -49,20 +49,20 @@ def fake_data(monkeypatch):
 
 
 def test_list_without_project_config():
-    """`view list` works without bennch.yaml and shows the builtins."""
+    """`view list` works without plot.yaml and shows the builtins."""
     assert invoke("view", "list").exit_code == 0
     result = invoke("view", "list", "--source", "bennch.plot.builtins", "--flat")
     assert "thread-scaling" in result.output.split()
-    assert not Path("bennch.yaml").exists()
+    assert not Path("plot.yaml").exists()
 
 
 def test_list_does_not_rewrite_project_config():
-    """bennch.yaml stays byte-identical after `view list`/`sources`."""
+    """plot.yaml stays byte-identical after `view list`/`sources`."""
     text = "version: '1.0'\nsource: {host: h, path: p}  # keep my formatting\n"
-    Path("bennch.yaml").write_text(text)
+    Path("plot.yaml").write_text(text)
     invoke("view", "list")
     invoke("view", "sources")
-    assert Path("bennch.yaml").read_text() == text
+    assert Path("plot.yaml").read_text() == text
 
 
 def test_list_flat_and_shadowing(write_plot):

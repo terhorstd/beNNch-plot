@@ -7,7 +7,7 @@ See {doc}`/concepts` for the meaning of the terms used here.
 
 ## Configuring remote sources
 
-Ask your group for the agreed-upon central data storage and configure `host` and `path` in your `bennch.yaml` accordingly.
+Ask your group for the agreed-upon central data storage and configure `host` and `path` in your `plot.yaml` accordingly.
 
   ```yaml
   source:

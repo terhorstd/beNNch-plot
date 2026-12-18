@@ -3,7 +3,7 @@ Load plot definitions by name from an ordered list of sources (ADR 0003).
 
 Lookup order (the first source defining a name wins):
 
-1. the ``views`` of the project file ``bennch.yaml``, or the directories
+1. the ``views`` of the project file ``plot.yaml``, or the directories
    ``.`` and ``plots`` (in this order) if it lists none,
 2. the ``views`` of the per-user config, or ``$BENNCH_PLOT_VIEWS_PATH``,
 3. the package :mod:`bennch.plot.builtins`.
@@ -33,7 +33,7 @@ from bennch.plot.view.definition import PlotDefinition
 log = logging.getLogger(__name__)
 
 BUILTIN_PACKAGE = "bennch.plot.builtins"
-#: Path sources used if ``bennch.yaml`` lists no ``views``.
+#: Path sources used if ``plot.yaml`` lists no ``views``.
 DEFAULT_PATHS = (".", "plots")
 
 

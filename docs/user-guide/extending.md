@@ -15,7 +15,7 @@ The only requirement is that they can be loaded with the normal Python `import` 
   them importable with normal Python mechanics.
 
 :::{note}
-How to configure Python extractors in `bennch.yaml` is not yet documented.
+How to configure Python extractors in `plot.yaml` is not yet documented.
 Currently, only the shell-based `parser` extractor is implemented in the package, see
 {doc}`/user-guide/creating-a-plot`.
 :::
@@ -34,11 +34,11 @@ Afterwards the set ID is printed along the right edge, the plot metadata is atta
 Plots are looked up by name in an ordered list of *plot sources*; the first source that defines the name wins.
 A source is a directory of plot files (`path:`) or an installed Python package (`module:`):
 
-1. **project**: the `views` list of `bennch.yaml`:
+1. **project**: the `views` list of `plot.yaml`:
 
    ```yaml
    views:
-     - path: plots           # relative to bennch.yaml
+     - path: plots           # relative to plot.yaml
      - module: myplots       # an installed package
    ```
 
@@ -53,7 +53,7 @@ A source is a directory of plot files (`path:`) or an installed Python package (
 
 `bennch-plot view sources` shows the resulting list; for entries written with `~` or variables it also shows the
 directory they resolve to. The sources are changed with setup commands, which edit the file in place and keep its
-comments. They change `bennch.yaml` (`--project`, the default) or the per-user config (`--user`):
+comments. They change `plot.yaml` (`--project`, the default) or the per-user config (`--user`):
 
 ```shell
 bennch-plot view add-path plots/            # prepend a directory, it overrides the others
@@ -117,7 +117,7 @@ The parts of a definition:
 | class name | Name used on the command line, see above. |
 | `summary` or docstring | One-line description shown by `view list`. |
 | `options()` | Plot-specific options as a list of `PlotOption`, see below. Their values are passed to `__init__` as keyword arguments. |
-| `required_variables` | Variables (keys of `vars` in `bennch.yaml`) fetched for every run. |
+| `required_variables` | Variables (keys of `vars` in `plot.yaml`) fetched for every run. |
 | `optional_variables` | Subset of the required variables that may be missing (value `None`). |
 | `render(ax, values)` | Draws into the given matplotlib axes. Plots with several panels may split them, e.g. with `ax.get_subplotspec().subgridspec(...)`. Returns a dict of additional metadata fields (may be empty). It must not create or save a figure itself. |
 | `figsize` | Figure size in inches, default `(6.4, 4.8)`. |

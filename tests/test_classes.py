@@ -88,7 +88,7 @@ def test_same_name_twice_in_one_source_is_ambiguous(write_plot):
 
 
 def test_project_sources_replace_the_default(write_plot):
-    """With views in bennch.yaml, ./ and ./plots are not scanned."""
+    """With views in plot.yaml, ./ and ./plots are not scanned."""
     write_plot(Path("top.py"), cls="TopPlot")
     write_plot(Path("mine/m.py"), cls="MinePlot")
     res = resolver(views=[{"path": "mine"}])

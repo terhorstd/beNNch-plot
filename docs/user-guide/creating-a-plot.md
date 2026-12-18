@@ -16,10 +16,10 @@ The plot style is fixed in the plot definition. The output file type is chosen w
 
 ## 1. Set up the configuration
 
-The configuration is read from `bennch.yaml` in the current working directory, see {doc}`/concepts`.
+The configuration is read from `plot.yaml` in the current working directory, see {doc}`/concepts`.
 The datadump `source:` section is described in {doc}`/remote-setup`.
 
-A ready-to-use configuration (`config.yaml`, the former name of `bennch.yaml`, still read) is provided in the
+A ready-to-use configuration (`config.yaml`, the former name of `plot.yaml`, still read) is provided in the
 `examples/doc-plots` directory of
 [this fork of the beNNch-plot repository](https://github.com/rihammohamed666/beNNch-plot).
 It already contains the variable definitions required to generate thread, task and node scaling plots,
@@ -35,7 +35,7 @@ Besides the `source:` section, plotting requires the variable definitions descri
 
 ## 2. Define the variables
 
-The `vars` section of `bennch.yaml` defines which values are extracted from individual benchmark runs
+The `vars` section of `plot.yaml` defines which values are extracted from individual benchmark runs
 and how they are retrieved.
 If you are using the provided example configuration, no additional variable definitions are required.
 
@@ -132,7 +132,7 @@ If any of them is unavailable for any run, the figure is generated without the d
      tar --wildcards -zxOf <uuid>.tgz 0*_bench/work/data/logfile_0 | grep '^time_simulate_cpu ' | cut -f2 -d' '"
    ```
 
-3. **Add the variable definition** under `vars` in `bennch.yaml`, using the tested `path`, `parser` and an
+3. **Add the variable definition** under `vars` in `plot.yaml`, using the tested `path`, `parser` and an
    appropriate `cast`. For example
 
    ```yaml
@@ -157,7 +157,7 @@ The plot uses the runs in the current set. How to create a set and add runs to i
 ## 4. Create the plot
 
 Once the configuration and the current set are ready, save the built-in plot that matches the dimension your runs
-scale over, from the directory containing `bennch.yaml`:
+scale over, from the directory containing `plot.yaml`:
 
 ```shell
 bennch-plot view save --type png thread-scaling --xscale log --yscale linear
